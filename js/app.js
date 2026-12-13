@@ -29,27 +29,95 @@ const ICON = {
   wifi: '<path d="M-22-4a32 32 0 0 1 44 0M-14 5a20 20 0 0 1 28 0M-6 13a8 8 0 0 1 12 0" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/><circle cy="19" r="3.5" fill="currentColor"/>'
 };
 function cover() {
-  const xs = [220, 340, 460, 580];
-  const box = (x, cls, th, en, d) => `<g transform="translate(${x} 214)"><g class="cv-box ${cls}" style="--d:${d}s">
-      <rect x="-100" y="-62" width="200" height="124" rx="18"/>
-      <text class="cv-th" y="-20">${th}</text><text class="cv-en" y="4">${en}</text><text class="cv-q" y="46">?</text></g></g>`;
+  const xs = [250, 350, 450, 550], BX = [140, 400, 660];
+  const box = (i, cls, th, en) => `<g transform="translate(${BX[i]} 196)"><g class="cv-box ${cls}" data-b="${i}">
+      <rect class="cv-glow" x="-112" y="-62" width="224" height="124" rx="22"/>
+      <rect class="cv-frame" x="-104" y="-54" width="208" height="108" rx="18"/>
+      <text class="cv-th" y="-14">${th}</text><text class="cv-en" y="13">${en}</text><text class="cv-q" y="45">?</text></g></g>`;
+  const arrow = x => `<g class="cv-arw" transform="translate(${x} 196)"><path d="M-14 0h22"/><path d="M2-8l9 8-9 8"/></g>`;
   $('demo').innerHTML = `<svg class="scn cover" viewBox="0 0 800 300" role="img" aria-label="4 ภารกิจ: ระบุข้อมูลเข้า เงื่อนไข และข้อมูลออก">
-    ${A.missions.map((m, i) => `<g class="cv-ic" data-k="${m.key}" transform="translate(${xs[i]} 66)"><circle r="40"/><g class="cv-g">${ICON[m.key] || ''}</g></g>`).join('')}
-    <path class="cv-ar" d="M222 214h16M462 214h16"/><path class="cv-ah" d="M232 206l9 8-9 8M472 206l9 8-9 8"/>
-    ${box(120, 'in', 'ข้อมูลเข้า', 'Input', 0)}${box(360, 'cond', 'เงื่อนไข', 'Condition', .5)}${box(600, 'out', 'ข้อมูลออก', 'Output', 1)}
+    <defs>
+      <radialGradient id="cvSpot"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      <filter id="cvBlur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+    </defs>
+    <g class="cv-bg">${Array.from({ length: 14 }, (_, i) => `<circle class="cv-dust" cx="${(i * 131) % 800}" cy="${40 + (i * 67) % 230}" r="${2 + i % 3}" style="--t:${6 + i % 5}s;--dl:-${i * .7}s"/>`).join('')}</g>
+    <ellipse class="cv-spot" cx="250" cy="72" rx="70" ry="54" fill="url(#cvSpot)"/>
+    ${A.missions.map((m, i) => `<g class="cv-ic" data-k="${m.key}" transform="translate(${xs[i]} 72)"><g class="cv-icb"><circle class="cv-ring" r="36"/><circle class="cv-disc" r="36"/><g class="cv-g">${ICON[m.key] || ''}</g></g></g>`).join('')}
+    ${arrow(270)}${arrow(530)}
+    ${box(0, 'in', 'ข้อมูลเข้า', 'Input')}${box(1, 'cond', 'เงื่อนไข', 'Condition')}${box(2, 'out', 'ข้อมูลออก', 'Output')}
+    <g class="cv-trail"></g>
+    <g class="cv-pk" opacity="0"><circle r="16" class="cv-pkg" filter="url(#cvBlur)"/><circle r="11" class="cv-pkc"/><text y="5" class="cv-pkt">?</text></g>
+    <g class="cv-burst"></g>
+    <rect class="cv-bar cv-bt" x="0" y="0" width="800" height="28"/><rect class="cv-bar cv-bb" x="0" y="272" width="800" height="28"/>
+    <text class="cv-chap" x="22" y="20"></text><text class="cv-name" x="778" y="292"></text>
   </svg>`;
 }
 cover();
-let di = 0, dt = null;
+/* คัทซีนหน้าปก: ไอคอนภารกิจส่ง “ข้อมูล ?” วิ่งเข้า ข้อมูลเข้า → เงื่อนไข → ข้อมูลออก แล้วเปลี่ยนภารกิจ
+   ช่องยังเป็น ? ตลอด ไม่บอกคำตอบ */
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let di = 0, dt = null, anims = [];
+const CV = sel => document.querySelector('#demo ' + sel);
+function cvStop() { clearTimeout(dt); anims.forEach(a => a.cancel()); anims = []; }
+function cvAnim(el, kf, o) { if (!el || RM) return null; const a = el.animate(kf, { fill: 'forwards', easing: 'cubic-bezier(.4,0,.2,1)', ...o }); anims.push(a); return a; }
+function cvType(el, txt, delay) {
+  if (RM) { el.textContent = txt; return; }
+  el.textContent = ''; [...txt].forEach((c, i) => anims.push({ cancel: clearTimeout.bind(null, setTimeout(() => { el.textContent += c; }, delay + i * 35)) }));
+}
+function cvBurst(x, y, color, delay) {
+  const g = CV('.cv-burst'); if (!g || RM) return;
+  for (let k = 0; k < 10; k++) {
+    const a = k / 10 * Math.PI * 2, d = 46 + (k % 3) * 10;
+    const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    c.setAttribute('r', k % 2 ? 4 : 6); c.setAttribute('fill', color); c.setAttribute('cx', x); c.setAttribute('cy', y); c.style.opacity = 0; g.append(c);
+    cvAnim(c, [{ transform: 'translate(0,0) scale(.4)', opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d}px) scale(1)`, opacity: 0 }], { duration: 700, delay, easing: 'cubic-bezier(.1,.7,.3,1)' })
+      ?.finished.then(() => c.remove(), () => c.remove());
+  }
+}
 function demoNext() {
-  clearTimeout(dt); if ($('start').hidden) return;
-  const m = A.missions[di++ % A.missions.length];
+  cvStop(); if ($('start').hidden) return;
+  const i = di++ % A.missions.length, m = A.missions[i], x0 = [250, 350, 450, 550][i];
   $('demoName').textContent = `· ${m.name}`;
   document.querySelectorAll('#demo .cv-ic').forEach(g => g.classList.toggle('on', g.dataset.k === m.key));
-  const svg = document.querySelector('#demo svg'); svg.classList.remove('run'); void svg.getBoundingClientRect(); svg.classList.add('run');
-  dt = setTimeout(demoNext, 2600);
+  document.querySelectorAll('#demo .cv-box').forEach(b => b.classList.remove('lit'));
+  CV('.cv-burst').innerHTML = ''; CV('.cv-trail').innerHTML = '';
+  const chap = CV('.cv-chap'), name = CV('.cv-name');
+  chap.textContent = `ภารกิจ ${i + 1}/${A.missions.length}`;
+  cvType(name, m.name, 250);
+  const spot = CV('.cv-spot');
+  if (RM) { spot.setAttribute('cx', x0); dt = setTimeout(demoNext, 3000); return; }
+  /* 1. แถบดำเลื่อนเข้า + สปอตไลต์เลื่อนไปที่ไอคอน */
+  cvAnim(CV('.cv-bt'), [{ transform: 'translateY(-28px)' }, { transform: 'translateY(0)' }], { duration: 500 });
+  cvAnim(CV('.cv-bb'), [{ transform: 'translateY(28px)' }, { transform: 'translateY(0)' }], { duration: 500 });
+  cvAnim(chap, [{ opacity: 0, transform: 'translateX(-20px)' }, { opacity: 1, transform: 'none' }], { duration: 500, delay: 200 });
+  cvAnim(spot, [{ transform: `translateX(${(+spot.dataset.x || 250) - 250}px)` }, { transform: `translateX(${x0 - 250}px)` }], { duration: 600 });
+  spot.dataset.x = x0;
+  const ic = document.querySelector(`#demo .cv-ic[data-k="${m.key}"] .cv-icb`);
+  cvAnim(ic, [{ transform: 'scale(1)' }, { transform: 'scale(1.22)' }, { transform: 'scale(1.1)' }], { duration: 700, easing: 'cubic-bezier(.3,1.6,.5,1)' });
+  cvAnim(document.querySelector(`#demo .cv-ic[data-k="${m.key}"] .cv-ring`), [{ transform: 'scale(1)', opacity: .8 }, { transform: 'scale(1.7)', opacity: 0 }], { duration: 900, delay: 400, iterations: 2 });
+  /* 2. ข้อมูล “?” หลุดจากไอคอน โค้งลงไปที่ ข้อมูลเข้า → เงื่อนไข → ข้อมูลออก */
+  const pk = CV('.cv-pk'), pts = [[x0, 72], [(x0 + 140) / 2, 98], [140, 132], [140, 196], [270, 196], [400, 196], [530, 196], [660, 196]];
+  const kf = pts.map(([x, y], k) => ({ transform: `translate(${x}px,${y}px) scale(${k === 0 ? .2 : 1})`, opacity: k === 0 ? 0 : 1 }));
+  kf.push({ transform: 'translate(660px,196px) scale(1.8)', opacity: 0 });
+  const off = [0, .1, .2, .3, .42, .55, .68, .82, 1];
+  kf.forEach((f, k) => f.offset = off[k]);
+  cvAnim(pk, kf, { duration: 3200, delay: 900, easing: 'linear' });
+  [[0, 1700], [1, 2600], [2, 3500]].forEach(([b, t]) => {
+    const el = document.querySelector(`#demo .cv-box[data-b="${b}"]`);
+    anims.push({ cancel: clearTimeout.bind(null, setTimeout(() => el.classList.add('lit'), t)) });
+    cvAnim(el, [{ transform: 'scale(1)' }, { transform: 'scale(1.07)' }, { transform: 'scale(1)' }], { duration: 600, delay: t, easing: 'cubic-bezier(.3,1.5,.5,1)' });
+    cvAnim(el.querySelector('.cv-q'), [{ transform: 'translateY(0)' }, { transform: 'translateY(-10px)' }, { transform: 'translateY(0)' }], { duration: 500, delay: t + 100 });
+  });
+  cvAnim(document.querySelector('#demo .cv-box[data-b="1"] .cv-frame'), [{ strokeDashoffset: 0 }, { strokeDashoffset: -64 }], { duration: 900, delay: 2600, easing: 'linear' });
+  cvBurst(660, 196, 'var(--out)', 3750);
+  /* 3. จบฉาก: แถบดำเลื่อนออก แล้วไปภารกิจถัดไป */
+  cvAnim(CV('.cv-bt'), [{ transform: 'translateY(0)' }, { transform: 'translateY(-28px)' }], { duration: 400, delay: 4900 });
+  cvAnim(CV('.cv-bb'), [{ transform: 'translateY(0)' }, { transform: 'translateY(28px)' }], { duration: 400, delay: 4900 });
+  cvAnim(chap, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, delay: 4900 });
+  cvAnim(name, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, delay: 4900 });
+  dt = setTimeout(demoNext, 5400);
 }
-const demo = { stop() { clearTimeout(dt); } };
+const demo = { stop: cvStop };
 
 /* ---------- เริ่ม ---------- */
 function save() { if (S) store.set(KEY, S); }
