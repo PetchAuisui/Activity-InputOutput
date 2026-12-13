@@ -2,11 +2,11 @@ rules_version = '2';
 // กฎความปลอดภัยของ Firestore สำหรับกิจกรรม ข้อมูลเข้า–ข้อมูลออก
 // - นักเรียน (ไม่ต้องล็อกอิน) สร้างได้อย่างเดียว: sessions ตอนกดเริ่ม และ submissions ตอนส่ง อ่าน แก้ หรือลบไม่ได้
 // - เวลาเริ่มและเวลาส่งต้องเป็นเวลาของเซิร์ฟเวอร์ (request.time) นักเรียนจึงแก้เวลาเพื่อเลี่ยง Late ไม่ได้
-// - ครู = บัญชี Firebase Auth ที่มีเอกสาร teachers/{uid} (เพิ่มเองใน console) อ่านคะแนนและเปิด/ปิดกิจกรรมได้
+// - ครู = บัญชี Firebase Auth อีเมล teacher@activity-inputoutput.firebaseapp.com (สร้างใน Authentication) อ่านคะแนนและเปิด/ปิดกิจกรรมได้
 service cloud.firestore {
   match /databases/{db}/documents {
     function isTeacher() {
-      return request.auth != null && exists(/databases/$(db)/documents/teachers/$(request.auth.uid));
+      return request.auth != null && request.auth.token.email == 'teacher@activity-inputoutput.firebaseapp.com';
     }
     function isOpen() {
       return !exists(/databases/$(db)/documents/config/activity)
@@ -21,11 +21,6 @@ service cloud.firestore {
     match /config/activity {
       allow read: if true;
       allow write: if isTeacher() && request.resource.data.keys().hasOnly(['open']) && request.resource.data.open is bool;
-    }
-
-    match /teachers/{uid} {
-      allow read: if request.auth != null && request.auth.uid == uid;
-      allow write: if false;
     }
 
     match /sessions/{id} {

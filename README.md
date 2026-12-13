@@ -24,7 +24,6 @@
 | `sessions` | ชื่อ ห้อง เลขที่ เวลาเริ่ม (เวลาเซิร์ฟเวอร์) | นักเรียนสร้างได้อย่างเดียว ครูอ่าน |
 | `submissions` | กล่องที่วางทั้ง 12 ช่อง ครั้งที่ส่ง เวลาส่ง (เวลาเซิร์ฟเวอร์) | นักเรียนสร้างได้อย่างเดียว ครูอ่าน |
 | `config/activity` | `{ open: true/false }` | ทุกคนอ่าน ครูเขียน |
-| `teachers/{uid}` | รายชื่อบัญชีครู | เพิ่มเองใน console |
 
 หน้าครูคิดคะแนนใหม่จากกล่องที่วาง และคิด Late จากเวลาเซิร์ฟเวอร์ (ส่งครั้งแรก − กดเริ่ม) ไม่เชื่อค่าจากเครื่องนักเรียน
 ถ้า `js/firebase-config.js` ยังเป็น `null` หน้านักเรียนยังเล่นและตรวจในเครื่องได้ (ขึ้นว่าโหมดฝึก) แต่ไม่ส่งคะแนน
@@ -36,11 +35,11 @@
 3. แท็บ **Rules** → วางเนื้อไฟล์ `firestore.rules` ทั้งไฟล์ → **Publish**
    (หรือใช้ CLI: `npx firebase-tools deploy --only firestore:rules --project <project-id>`)
 4. **Build → Authentication → Get started → Email/Password → Enable**
-   แท็บ **Users → Add user** สร้างบัญชีครู แล้วคัดลอก **User UID**
-5. กลับไป Firestore → **Start collection** ชื่อ `teachers` → Document ID = UID ที่คัดลอกมา (ใส่ field อะไรก็ได้ เช่น `name`)
-6. **Project settings → General → Your apps → Web (</>)** → ลงทะเบียนแอป → คัดลอก `firebaseConfig` ไปวางใน `js/firebase-config.js`
-7. **Authentication → Settings → Authorized domains** → เพิ่ม `<ชื่อผู้ใช้>.github.io`
-8. commit แล้ว push
+   แท็บ **Users → Add user** สร้างบัญชีครู อีเมล `teacher@<project-id>.firebaseapp.com` (อีเมลนี้ต้องตรงกับใน `firestore.rules` และ `js/fb.js`)
+   (หน้าครูให้พิมพ์ชื่อผู้ใช้ `Teacher` แล้วแปลงเป็นอีเมลนี้ให้เอง ดู `js/teacher.js`)
+5. **Project settings → General → Your apps → Web (</>)** → ลงทะเบียนแอป → คัดลอก `firebaseConfig` ไปวางใน `js/firebase-config.js`
+6. **Authentication → Settings → Authorized domains** → เพิ่ม `<ชื่อผู้ใช้>.github.io`
+7. commit แล้ว push
 
 ## ขึ้นเว็บ (GitHub Pages)
 
