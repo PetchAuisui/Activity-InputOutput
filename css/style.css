@@ -9,7 +9,7 @@
   --yel:#ffc61a; --ok:#13803a; --okBg:#e7f7ec; --bad:#c62828; --badBg:#fdecec;
   --text:'IBM Plex Sans Thai Looped','Sukhumvit Set','Noto Sans Thai',system-ui,sans-serif;
   --num:'Chakra Petch','IBM Plex Sans Thai Looped',system-ui,sans-serif;
-  --page:1360px; --gut:max(3vw,16px);
+  --page:1760px; --gut:max(2vw,16px);
 }
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -288,3 +288,5 @@ main{max-width:var(--page);margin:0 auto;padding:24px var(--gut) 48px}
 .cover.run .cv-box{animation:cvPop .7s ease-out var(--d) both}
 @keyframes cvPop{0%{transform:scale(1)}40%{transform:scale(1.08)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion: reduce){.cover.run .cv-box{animation:none}}
+/* จอกว้าง: จำกัดความสูงฉากภารกิจ ให้ช่องคำตอบยังอยู่ในจอ */
+@media (min-width:901px){#stage{aspect-ratio:auto;height:min(44vh,calc((min(100vw,var(--page)) - 2*var(--gut) - 404px)*.375))}}
