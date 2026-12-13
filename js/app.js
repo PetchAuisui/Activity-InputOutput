@@ -82,7 +82,7 @@ function render() {
   $('left').textContent = left.length ? `เหลือ ${left.length} กล่อง` : 'ครบ 12 กล่อง';
   $('barFill').style.width = `${(A.total - left.length) / A.total * 100}%`;
   const lockedAll = S.checked && Object.keys(S.place).every(k => S.place[k] === k) && Object.keys(S.place).length === A.total;
-  $('bSubmit').hidden = S.checked; $('tray').classList.toggle('done', S.checked);
+  $('bSubmit').hidden = S.checked; $('bSubmit').classList.toggle('off', left.length > 0); $('tray').classList.toggle('done', S.checked);
   $('hint').textContent = S.checked ? (lockedAll ? 'ถูกครบทุกช่อง เยี่ยมมาก!' : 'กด “แก้ช่องที่ผิด” ในหน้าผลคะแนน เพื่อแก้แล้วส่งอีกครั้ง') : sel ? 'แตะช่องที่จะวางกล่องนี้' : 'แตะกล่อง แล้วแตะช่องที่จะวาง (หรือลากไปวาง)';
 }
 function show(i, reveal) {
@@ -162,6 +162,12 @@ function startClock() {
 }
 
 /* ---------- ส่ง ---------- */
+function tell(t, m) {
+  return new Promise(res => {
+    $('askT').textContent = t; $('askM').textContent = m; $('askNo').hidden = true; const d = $('dAsk'); d.showModal();
+    $('askYes').onclick = () => { d.close(); $('askNo').hidden = false; res(); };
+  });
+}
 function ask(t, m) {
   return new Promise(res => {
     $('askT').textContent = t; $('askM').textContent = m; const d = $('dAsk'); d.showModal();
@@ -170,7 +176,11 @@ function ask(t, m) {
 }
 $('bSubmit').onclick = async () => {
   const n = Object.keys(S.place).length;
-  if (n < A.total && !(await ask('ยังวางไม่ครบ', `วางแล้ว ${n} จาก ${A.total} กล่อง ช่องที่ว่างจะนับว่าผิด ส่งเลยไหม?`))) return;
+  if (n < A.total) {
+    const miss = A.missions.map((m, i) => ({ m, i })).filter(x => !full(x.m.key));
+    await tell('ยังทำไม่ครบ 4 ภารกิจ', `วางแล้ว ${n} จาก ${A.total} กล่อง ต้องวางให้ครบทุกช่องก่อนจึงจะส่งได้ · ยังไม่ครบ: ${miss.map(x => `ภารกิจ ${x.i + 1} ${x.m.name}`).join(', ')}`);
+    show(miss[0].i); return;
+  }
   const a = { place: { ...S.place }, score: A.grade(S.place), used: S.attempts.length ? S.attempts[0].used : used(), at: Date.now() };
   S.attempts.push(a); S.checked = true; save();
   queue({ sessionId: S.sessionId, who: S.who, attempt: S.attempts.length, place: a.place });

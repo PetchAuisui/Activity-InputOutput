@@ -268,3 +268,5 @@ main{max-width:var(--page);margin:0 auto;padding:24px var(--gut) 48px}
   .tray.done{max-height:none}
   body.playing:has(.tray.done){--dock:150px}
 }
+/* ปุ่มส่งตอนยังวางไม่ครบ: ยังกดได้ (เพื่อบอกว่าภารกิจไหนยังไม่ครบ) แต่ดูจางลง */
+#bSubmit.off{opacity:.5;filter:grayscale(.6)}
