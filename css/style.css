@@ -270,23 +270,38 @@ main{max-width:var(--page);margin:0 auto;padding:24px var(--gut) 48px}
 }
 /* ปุ่มส่งตอนยังวางไม่ครบ: ยังกดได้ (เพื่อบอกว่าภารกิจไหนยังไม่ครบ) แต่ดูจางลง */
 #bSubmit.off{opacity:.5;filter:grayscale(.6)}
-/* หน้าปกก่อนเริ่ม (แผนภาพ ไม่เฉลยเนื้อหาภารกิจ) */
-.cover{background:#eef3fb}
-.cover .cv-ic>circle{fill:#fff;stroke:var(--line);stroke-width:3;transition:fill .35s,stroke .35s}
-.cover .cv-ic .cv-g{color:#8a96ad;transition:color .35s}
-.cover .cv-ic.on>circle{fill:var(--sign);stroke:var(--sign)}
+/* หน้าปกก่อนเริ่ม: คัทซีนแบบเกม (แผนภาพ ไม่เฉลยเนื้อหาภารกิจ) */
+.cover{background:radial-gradient(120% 90% at 50% 20%,#f6f9ff 0,#e6eefa 60%,#dbe6f6 100%)}
+.cover .cv-dust{fill:#c3d3ee;opacity:.6;animation:cvFloat var(--t) ease-in-out var(--dl) infinite alternate}
+@keyframes cvFloat{to{transform:translate(18px,-22px)}}
+.cover .cv-spot{opacity:.9}
+.cover .cv-disc{fill:#fff;stroke:#d3dbe8;stroke-width:3;transition:fill .4s,stroke .4s}
+.cover .cv-ring{fill:none;stroke:var(--sign);stroke-width:3;opacity:0;transform-box:fill-box;transform-origin:center}
+.cover .cv-g{color:#8a96ad;transition:color .4s}
+.cover .cv-icb{transform-box:fill-box;transform-origin:center}
+.cover .cv-ic.on .cv-disc{fill:var(--sign);stroke:var(--sign)}
 .cover .cv-ic.on .cv-g{color:#fff}
-.cover .cv-ar{stroke:#9aa7bf;stroke-width:4;fill:none}
-.cover .cv-ah{stroke:#9aa7bf;stroke-width:4;fill:none;stroke-linecap:round;stroke-linejoin:round}
-.cover .cv-box rect{stroke-width:3;stroke-dasharray:9 7}
-.cover .in rect{fill:var(--inBg);stroke:var(--in)} .cover .in text{fill:var(--in)}
-.cover .cond rect{fill:var(--condBg);stroke:var(--cond)} .cover .cond text{fill:var(--cond)}
-.cover .out rect{fill:var(--outBg);stroke:var(--out)} .cover .out text{fill:var(--out)}
-.cover text{text-anchor:middle;font-family:var(--text)}
-.cover .cv-th{font-size:30px;font-weight:700} .cover .cv-en{font-size:17px;opacity:.85} .cover .cv-q{font:700 32px var(--num)}
+.cover .cv-arw path{stroke:#9aa7bf;stroke-width:4;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .cover .cv-box{transform-box:fill-box;transform-origin:center}
-.cover.run .cv-box{animation:cvPop .7s ease-out var(--d) both}
-@keyframes cvPop{0%{transform:scale(1)}40%{transform:scale(1.08)}100%{transform:scale(1)}}
-@media (prefers-reduced-motion: reduce){.cover.run .cv-box{animation:none}}
+.cover .cv-frame{stroke-width:3;stroke-dasharray:10 6;transition:fill .4s}
+.cover .cv-glow{fill:none;stroke-width:10;opacity:0;transition:opacity .4s}
+.cover .cv-box.lit .cv-glow{opacity:.18}
+.cover .in .cv-frame{fill:var(--inBg);stroke:var(--in)} .cover .in text,.cover .in .cv-glow{fill:var(--in);stroke:var(--in)}
+.cover .cond .cv-frame{fill:var(--condBg);stroke:var(--cond)} .cover .cond text,.cover .cond .cv-glow{fill:var(--cond);stroke:var(--cond)}
+.cover .out .cv-frame{fill:var(--outBg);stroke:var(--out)} .cover .out text,.cover .out .cv-glow{fill:var(--out);stroke:var(--out)}
+.cover .cv-box text{stroke:none}
+.cover .cv-glow{fill:none!important}
+.cover .cv-box.lit .cv-frame{fill:#fff}
+.cover text{text-anchor:middle;font-family:var(--text)}
+.cover .cv-th{font-size:28px;font-weight:700} .cover .cv-en{font-size:15px;opacity:.85} .cover .cv-q{font:700 28px var(--num);transform-box:fill-box;transform-origin:center}
+.cover .cv-pkg{fill:var(--yel);opacity:.8}
+.cover .cv-pkc{fill:var(--sign);stroke:#fff;stroke-width:3}
+.cover .cv-pkt{fill:#fff;font:700 15px var(--num)}
+.cover .cv-bar{fill:#0b1a33}
+.cover .cv-bt{transform:translateY(-28px)} .cover .cv-bb{transform:translateY(28px)}
+.cover .cv-chap{fill:var(--yel);font:700 17px var(--text);text-anchor:start;letter-spacing:.5px;opacity:0}
+.cover .cv-name{fill:#fff;font:600 18px var(--text);text-anchor:end}
+@media (prefers-reduced-motion: reduce){.cover .cv-dust{animation:none}.cover .cv-bt,.cover .cv-bb{transform:none}.cover .cv-chap{opacity:1}}
 /* จอกว้าง: จำกัดความสูงฉากภารกิจ ให้ช่องคำตอบยังอยู่ในจอ */
 @media (min-width:901px){#stage{aspect-ratio:auto;height:min(44vh,calc((min(100vw,var(--page)) - 2*var(--gut) - 404px)*.375))}}
+.cover .cv-burst circle{transform-box:fill-box;transform-origin:center}
