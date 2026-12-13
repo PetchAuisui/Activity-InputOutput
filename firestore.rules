@@ -1,0 +1,58 @@
+rules_version = '2';
+// กฎความปลอดภัยของ Firestore สำหรับกิจกรรม ข้อมูลเข้า–ข้อมูลออก
+// - นักเรียน (ไม่ต้องล็อกอิน) สร้างได้อย่างเดียว: sessions ตอนกดเริ่ม และ submissions ตอนส่ง อ่าน แก้ หรือลบไม่ได้
+// - เวลาเริ่มและเวลาส่งต้องเป็นเวลาของเซิร์ฟเวอร์ (request.time) นักเรียนจึงแก้เวลาเพื่อเลี่ยง Late ไม่ได้
+// - ครู = บัญชี Firebase Auth ที่มีเอกสาร teachers/{uid} (เพิ่มเองใน console) อ่านคะแนนและเปิด/ปิดกิจกรรมได้
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function isTeacher() {
+      return request.auth != null && exists(/databases/$(db)/documents/teachers/$(request.auth.uid));
+    }
+    function isOpen() {
+      return !exists(/databases/$(db)/documents/config/activity)
+        || get(/databases/$(db)/documents/config/activity).data.open != false;
+    }
+    function txt(v, n) { return v is string && v.size() > 0 && v.size() <= n; }
+    function cards() {
+      return ['face-in', 'face-cond', 'face-out', 'bank-in', 'bank-cond', 'bank-out',
+              'food-in', 'food-cond', 'food-out', 'wifi-in', 'wifi-cond', 'wifi-out'];
+    }
+
+    match /config/activity {
+      allow read: if true;
+      allow write: if isTeacher() && request.resource.data.keys().hasOnly(['open']) && request.resource.data.open is bool;
+    }
+
+    match /teachers/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    match /sessions/{id} {
+      allow create: if isOpen()
+        && request.resource.data.keys().hasOnly(['name', 'cls', 'no', 'startedAt'])
+        && txt(request.resource.data.name, 60)
+        && request.resource.data.cls is string && request.resource.data.cls.matches('ม\\.4/[0-9]{1,2}')
+        && request.resource.data.no is string && request.resource.data.no.matches('[0-9]{1,3}')
+        && request.resource.data.startedAt == request.time;
+      allow read: if isTeacher();
+      allow update, delete: if false;
+    }
+
+    match /submissions/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['sessionId', 'name', 'cls', 'no', 'attempt', 'place', 'submittedAt'])
+        && request.resource.data.sessionId is string
+        && exists(/databases/$(db)/documents/sessions/$(request.resource.data.sessionId))
+        && request.resource.data.name == get(/databases/$(db)/documents/sessions/$(request.resource.data.sessionId)).data.name
+        && request.resource.data.cls == get(/databases/$(db)/documents/sessions/$(request.resource.data.sessionId)).data.cls
+        && request.resource.data.no == get(/databases/$(db)/documents/sessions/$(request.resource.data.sessionId)).data.no
+        && request.resource.data.attempt is int && request.resource.data.attempt >= 1 && request.resource.data.attempt <= 30
+        && request.resource.data.place is map
+        && request.resource.data.place.keys().hasOnly(cards())
+        && request.resource.data.place.values().hasOnly(cards())
+        && request.resource.data.submittedAt == request.time;
+      allow read: if isTeacher();
+      allow update, delete: if false;
+    }
+  }
+}

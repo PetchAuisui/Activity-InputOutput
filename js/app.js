@@ -1,0 +1,254 @@
+/* หน้านักเรียน: เริ่ม → 4 ภารกิจ วางกล่อง 12 กล่อง → ส่ง ตรวจทันที → PDF / แก้ช่องที่ผิด / เริ่มใหม่ */
+import * as FB from './fb.js';
+
+const A = window.ACT, $ = id => document.getElementById(id);
+const KEY = 'act-io-v1', QKEY = 'act-io-queue';
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* โหมดส่วนตัว: เก็บในหน่วยความจำอย่างเดียว */ } },
+  del(k) { try { localStorage.removeItem(k); } catch { } }
+};
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const say = t => { $('live').textContent = ''; setTimeout(() => { $('live').textContent = t; }, 30); };
+
+let S = null;            // { who, sessionId, startedAt, place:{slot:card}, attempts:[], checked:false }
+let cur = 0, sel = null, tick = null;
+const shuffled = (() => { const a = A.cards.map(c => c.id); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[a[i], a[j]] = [a[j], a[i]]; } return a; })();
+
+document.querySelectorAll('[data-min]').forEach(n => { n.textContent = A.minutes; });
+$('tVal').textContent = A.mmss(A.minutes * 60);
+
+/* ---------- ฉาก ---------- */
+const demo = SCENE.mount($('demo')), stage = SCENE.mount($('stage'));
+let di = 0;
+function demoNext() {
+  if (!$('start').hidden) { const m = A.missions[di++ % A.missions.length]; $('demoName').textContent = `· ${m.name}`; demo.show(m.key, { loop: demoNext }); }
+}
+
+/* ---------- เริ่ม ---------- */
+function save() { if (S) store.set(KEY, S); }
+function used() { return S.attempts.length ? S.attempts[0].used : (Date.now() - S.startedAt) / 1000; }
+
+$('who').addEventListener('submit', async e => {
+  e.preventDefault();
+  const name = $('fName').value.trim().replace(/\s+/g, ' '), cls = $('fCls').value.trim(), no = $('fNo').value.trim();
+  const err = !name || name.length < 3 ? 'กรอกชื่อ-สกุล' : !/^\d{1,2}$/.test(cls) ? 'กรอกห้องเป็นตัวเลข เช่น 1' : !/^\d{1,3}$/.test(no) ? 'กรอกเลขที่เป็นตัวเลข' : '';
+  $('whoE').textContent = err; if (err) return;
+  $('bStart').disabled = true;
+  const who = { name, cls: 'ม.4/' + cls, no };
+  let sessionId = null;
+  if (FB.enabled) {
+    if (!(await FB.isOpen())) { $('bStart').disabled = false; return showClosed(); }
+    try { sessionId = await FB.startSession(who); }
+    catch (x) { console.warn(x); $('whoE').textContent = 'เชื่อมต่อระบบเก็บคะแนนไม่ได้ ลองกดเริ่มอีกครั้ง'; $('bStart').disabled = false; return; }
+  }
+  S = { who, sessionId, startedAt: Date.now(), place: {}, attempts: [], checked: false };
+  save(); $('bStart').disabled = false; play();
+});
+$('bResume').onclick = () => { S = store.get(KEY); play(); };
+
+function showClosed() { $('start').hidden = true; $('closed').hidden = false; }
+$('bCheck').onclick = async () => { if (await FB.isOpen()) { $('closed').hidden = true; $('start').hidden = false; demoNext(); } };
+
+/* ---------- เล่น ---------- */
+function play() {
+  $('start').hidden = true; $('work').hidden = false; $('me').hidden = false;
+  $('whoT').textContent = `${S.who.name} · ${S.who.cls} เลขที่ ${S.who.no}`;
+  document.body.classList.add('playing'); demo.stop();
+  cur = Math.max(0, A.missions.findIndex(m => !full(m.key))); if (cur < 0) cur = 0;
+  render(); show(cur); startClock();
+  if (S.attempts.length) { mark(); $('bShowRes').hidden = false; }
+}
+const full = mk => A.slots.every(s => S.place[`${mk}-${s.k}`]);
+const placed = () => new Set(Object.values(S.place));
+const right = mk => A.slots.every(s => S.place[`${mk}-${s.k}`] === `${mk}-${s.k}`);
+
+function render() {
+  const inUse = placed();
+  $('tabs').innerHTML = A.missions.map((m, i) => {
+    const pips = A.slots.map(s => { const k = `${m.key}-${s.k}`, v = S.place[k]; return `<i class="${S.checked && v ? (v === k ? 'ok' : 'no') : v ? 'on' : ''}"></i>`; }).join('');
+    return `<button type="button" class="tab" data-i="${i}" aria-current="${i === cur}"><b>ภารกิจ ${i + 1}</b><span>${esc(m.name)}</span><span class="pips">${pips}</span>${S.checked && right(m.key) ? '<span class="star" aria-label="ผ่านภารกิจ">★</span>' : ''}</button>`;
+  }).join('');
+  const m = A.missions[cur];
+  $('slots').innerHTML = A.slots.map(s => {
+    const k = `${m.key}-${s.k}`, v = S.place[k], st = S.checked && v ? (v === k ? ' ok' : ' no') : '';
+    return `<div class="slot s-${s.k}${v ? ' filled' : ''}${st}" data-slot="${k}" role="button" tabindex="0" aria-label="ช่อง${s.name} ${v ? 'วางแล้ว: ' + esc(A.text[v]) : 'ว่าง'}">
+      <div class="sh"><b>${s.name}</b><small>${s.en}</small></div>
+      ${v ? `<div class="put">${esc(A.text[v])}</div>${st ? `<span class="mk">${st === ' ok' ? '✓ ถูก' : '✗ ยังไม่ถูก'}</span>` : ''}` : `<span class="sq">${s.ask}?</span>`}
+    </div>`;
+  }).join('');
+  const left = shuffled.filter(id => !inUse.has(id));
+  $('cards').innerHTML = left.map(id => `<button type="button" class="cardx${sel === id ? ' sel' : ''}" data-card="${id}">${esc(A.text[id])}</button>`).join('');
+  $('left').textContent = left.length ? `เหลือ ${left.length} กล่อง` : 'ครบ 12 กล่อง';
+  $('barFill').style.width = `${(A.total - left.length) / A.total * 100}%`;
+  const lockedAll = S.checked && Object.keys(S.place).every(k => S.place[k] === k) && Object.keys(S.place).length === A.total;
+  $('bSubmit').hidden = S.checked; $('tray').classList.toggle('done', S.checked);
+  $('hint').textContent = S.checked ? (lockedAll ? 'ถูกครบทุกช่อง เยี่ยมมาก!' : 'กด “แก้ช่องที่ผิด” ในหน้าผลคะแนน เพื่อแก้แล้วส่งอีกครั้ง') : sel ? 'แตะช่องที่จะวางกล่องนี้' : 'แตะกล่อง แล้วแตะช่องที่จะวาง (หรือลากไปวาง)';
+}
+function show(i, reveal) {
+  cur = i; const m = A.missions[i];
+  $('mNo').textContent = `ภารกิจ ${i + 1}/${A.missions.length}`; $('mName').textContent = m.name; $('mSensor').textContent = `อุปกรณ์รับข้อมูล: ${m.sensor}`;
+  stage.show(m.key, { reveal: reveal ?? (S.checked && right(m.key)) });
+  render();
+}
+
+$('tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) show(+b.dataset.i); });
+$('cards').addEventListener('click', e => {
+  const b = e.target.closest('.cardx'); if (!b || S.checked || dragged) return;
+  sel = sel === b.dataset.card ? null : b.dataset.card; render();
+});
+function slotAct(slot) {
+  if (S.checked) return;
+  const k = slot.dataset.slot;
+  if (sel) { put(k, sel); sel = null; }
+  else if (S.place[k]) { delete S.place[k]; save(); render(); }
+}
+$('slots').addEventListener('click', e => { const s = e.target.closest('.slot'); if (s) slotAct(s); });
+$('slots').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.slot')) { e.preventDefault(); slotAct(e.target.closest('.slot')); } });
+
+function put(k, id) {
+  for (const [kk, v] of Object.entries(S.place)) if (v === id) delete S.place[kk];
+  S.place[k] = id; save(); render();
+  const n = document.querySelector(`[data-slot="${k}"]`); if (n) n.classList.add('pop');
+  say(`วาง “${A.text[id]}” ในช่อง${A.slots.find(s => k.endsWith('-' + s.k)).name}แล้ว`);
+  const m = A.missions[cur];
+  if (full(m.key)) {
+    const next = A.missions.findIndex((mm, i) => i !== cur && !full(mm.key));
+    if (next >= 0) setTimeout(() => show(next), 700);
+  }
+}
+
+/* ลากด้วยเมาส์หรือนิ้ว */
+let drag = null, dragged = false;
+$('cards').addEventListener('pointerdown', e => {
+  const b = e.target.closest('.cardx'); if (!b || S.checked) return;
+  drag = { id: b.dataset.card, x: e.clientX, y: e.clientY, src: b, ghost: null }; dragged = false;
+});
+addEventListener('pointermove', e => {
+  if (!drag) return;
+  if (!drag.ghost) {
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8) return;
+    drag.ghost = drag.src.cloneNode(true); drag.ghost.classList.add('ghost'); document.body.append(drag.ghost); dragged = true;
+  }
+  drag.ghost.style.left = e.clientX - 40 + 'px'; drag.ghost.style.top = e.clientY - 24 + 'px';
+  document.querySelectorAll('.slot').forEach(s => s.classList.remove('target'));
+  const t = document.elementFromPoint(e.clientX, e.clientY); const s = t && t.closest('.slot'); if (s) s.classList.add('target');
+});
+addEventListener('pointerup', e => {
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (d.ghost) {
+    d.ghost.remove(); document.querySelectorAll('.slot').forEach(s => s.classList.remove('target'));
+    const t = document.elementFromPoint(e.clientX, e.clientY); const s = t && t.closest('.slot');
+    if (s) { sel = null; put(s.dataset.slot, d.id); }
+    setTimeout(() => { dragged = false; }, 0);
+  }
+});
+
+/* ---------- เวลา ---------- */
+function startClock() {
+  clearInterval(tick);
+  const total = A.minutes * 60, fg = $('ringFg');
+  const draw = () => {
+    const u = used(), rem = total - u, late = rem < 0;
+    $('tVal').textContent = late ? '+' + A.mmss(-rem) : A.mmss(rem);
+    $('tLbl').textContent = S.attempts.length ? 'ส่งแล้ว' : late ? 'เกินเวลา (Late)' : 'เวลาที่เหลือ';
+    $('clock').classList.toggle('late', late);
+    fg.style.strokeDashoffset = 119.4 * (1 - Math.max(0, rem) / total);
+    $('bSubmit').textContent = late && !S.attempts.length ? 'ส่งคำตอบ (Late)' : 'ส่งคำตอบ';
+    $('bSubmit').classList.toggle('late', late && !S.attempts.length);
+  };
+  draw(); tick = setInterval(draw, 1000);
+}
+
+/* ---------- ส่ง ---------- */
+function ask(t, m) {
+  return new Promise(res => {
+    $('askT').textContent = t; $('askM').textContent = m; const d = $('dAsk'); d.showModal();
+    $('askYes').onclick = () => { d.close(); res(true); }; $('askNo').onclick = () => { d.close(); res(false); };
+  });
+}
+$('bSubmit').onclick = async () => {
+  const n = Object.keys(S.place).length;
+  if (n < A.total && !(await ask('ยังวางไม่ครบ', `วางแล้ว ${n} จาก ${A.total} กล่อง ช่องที่ว่างจะนับว่าผิด ส่งเลยไหม?`))) return;
+  const a = { place: { ...S.place }, score: A.grade(S.place), used: S.attempts.length ? S.attempts[0].used : used(), at: Date.now() };
+  S.attempts.push(a); S.checked = true; save();
+  queue({ sessionId: S.sessionId, who: S.who, attempt: S.attempts.length, place: a.place });
+  mark(); result();
+};
+function mark() {
+  render(); show(cur);
+  A.missions.forEach((m, i) => { if (right(m.key) && i === cur) stage.show(m.key, { reveal: true }); });
+}
+
+/* ส่งคะแนนให้ครู: เก็บคิวไว้ในเครื่อง ถ้าเน็ตหลุดจะส่งซ้ำเองเมื่อกลับมา */
+function queue(item) { if (!FB.enabled || !item.sessionId) return; const q = store.get(QKEY) || []; q.push(item); store.set(QKEY, q); flush(); }
+let flushing = false;
+async function flush() {
+  if (flushing || !FB.enabled) return; flushing = true;
+  let q = store.get(QKEY) || [];
+  while (q.length) {
+    try { await FB.submit(q[0].sessionId, q[0].who, q[0].attempt, q[0].place); q.shift(); store.set(QKEY, q); }
+    catch (x) { console.warn(x); break; }
+  }
+  flushing = false; syncNote();
+}
+function syncNote() {
+  if (!$('dRes').open) return;
+  const q = store.get(QKEY) || [];
+  $('rSync').textContent = !FB.enabled ? 'โหมดฝึก: ยังไม่ได้เชื่อมระบบเก็บคะแนน' : q.length ? 'กำลังส่งคะแนนให้ครู… (ถ้าเน็ตหลุด จะส่งให้เองเมื่อเน็ตกลับมา)' : 'ส่งคะแนนให้ครูแล้ว ✓';
+}
+addEventListener('online', flush); setInterval(flush, 15000); flush();
+
+function result() {
+  const first = S.attempts[0], last = S.attempts[S.attempts.length - 1], lateSec = first.used - A.minutes * 60;
+  $('rScore').textContent = last.score;
+  $('rStars').innerHTML = A.missions.map(m => { const n = A.slots.filter(s => last.place[`${m.key}-${s.k}`] === `${m.key}-${s.k}`).length; return `<div><span>${esc(m.name)}</span><span class="st3" aria-label="${n} จาก 3">${'★'.repeat(n)}${'☆'.repeat(3 - n)}</span></div>`; }).join('');
+  $('rName').textContent = S.who.name; $('rCls').textContent = `${S.who.cls} · ${S.who.no}`;
+  $('rTime').textContent = `${A.mmss(first.used)} จาก ${A.minutes} นาที`;
+  const late = lateSec > 0; $('rLate').textContent = late ? `Late (เกิน ${A.mmss(lateSec)})` : 'ตรงเวลา'; $('rLate').className = 'st ' + (late ? 'late' : 'on');
+  const s1 = A.s1(first.score), a1 = A.a1(lateSec);
+  for (const [id, r, pass] of [['rS1', s1, s1.level >= A.rubric.passS1], ['rA1', a1, a1.level >= A.rubric.passA1]]) {
+    const n = $(id); n.className = 'lvl ' + (pass ? 'pass' : 'fail'); n.querySelector('b').textContent = r.level; n.querySelector('em').textContent = `${r.label} · ${pass ? 'ผ่าน' : 'ไม่ผ่าน'}`;
+  }
+  $('rNote').textContent = S.attempts.length > 1 ? `คะแนนที่ครูใช้คือการส่งครั้งแรก ${first.score}/12 · ครั้งนี้เป็นการส่งแก้ครั้งที่ ${S.attempts.length}` : '';
+  $('bFix').hidden = last.score === A.total;
+  $('dRes').showModal(); syncNote();
+  if (last.score === A.total) confetti();
+}
+$('bShowRes').onclick = result;
+$('bClose').onclick = () => { $('dRes').close(); $('bShowRes').hidden = false; };
+$('bFix').onclick = () => {
+  for (const [k, v] of Object.entries(S.place)) if (k !== v) delete S.place[k];
+  S.checked = false; save(); $('dRes').close(); $('bShowRes').hidden = false;
+  const i = A.missions.findIndex(m => !full(m.key)); show(i < 0 ? 0 : i, false);
+  say('ช่องที่ผิดว่างแล้ว วางใหม่แล้วกดส่งคำตอบอีกครั้ง');
+};
+$('bAgain').onclick = async () => {
+  if (!(await ask('เริ่มใหม่สำหรับคนถัดไป', 'ผลของคนนี้จะหายจากเครื่องนี้ (ครูยังเห็นคะแนนที่ส่งไปแล้ว) ดาวน์โหลด PDF ไว้ก่อนแล้วหรือยัง?'))) return;
+  store.del(KEY); location.reload();
+};
+$('bPdf').onclick = async () => {
+  $('bPdf').disabled = true;
+  try { await PDF.save({ ...S.who, minutes: A.minutes, attempts: S.attempts }); }
+  catch (x) { console.warn(x); alert('สร้าง PDF ไม่สำเร็จ ลองอีกครั้ง'); }
+  $('bPdf').disabled = false;
+};
+
+function confetti() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const fx = $('fx'), cs = ['#146b78', '#6a3fa8', '#c8580f', '#ffc61a', '#0b4aa8', '#13803a'];
+  fx.innerHTML = Array.from({ length: 80 }, () => `<i style="left:${Math.random() * 100}%;background:${cs[Math.random() * cs.length | 0]};animation-delay:${Math.random() * .6}s;--dx:${(Math.random() - .5) * 200}px;--r:${Math.random() * 720}deg"></i>`).join('');
+  setTimeout(() => { fx.innerHTML = ''; }, 3600);
+}
+
+/* ---------- เปิดหน้า ---------- */
+(async () => {
+  const old = store.get(KEY);
+  if (old && old.who && Date.now() - old.startedAt < 3600e3) {
+    $('bResume').hidden = false;
+    $('whoM').hidden = false; $('whoM').textContent = `มีงานของ ${old.who.name} (${old.who.cls} เลขที่ ${old.who.no}) ค้างอยู่ในเครื่องนี้`;
+  } else store.del(KEY);
+  demoNext();
+  if (FB.enabled && !(await FB.isOpen()) && !old) showClosed();
+})();

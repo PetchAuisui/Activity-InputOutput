@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>กิจกรรม ข้อมูลเข้า–ข้อมูลออก</title>
+<meta name="description" content="กิจกรรมออนไลน์ ม.4 เรื่อง การระบุข้อมูลเข้า ข้อมูลออก และเงื่อนไขของปัญหา: 4 ภารกิจ ลากกล่องข้อความไปวางในช่องข้อมูลเข้า เงื่อนไข และข้อมูลออก">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div class="ttl">
+      <h1><span class="nw">กิจกรรม</span> <span class="nw">ข้อมูลเข้า–ข้อมูลออก</span></h1>
+      <p class="sub">การระบุข้อมูลเข้า ข้อมูลออก และเงื่อนไขของปัญหา<span class="course"> · รายวิชาเทคโนโลยีและวิทยาการคำนวณ ม.4</span></p>
+    </div>
+    <div class="me" id="me" hidden><span id="whoT"></span></div>
+    <div class="clock" id="clock">
+      <svg class="ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" class="ring-bg"/><circle cx="22" cy="22" r="19" class="ring-fg" id="ringFg"/></svg>
+      <div class="clock-t"><b id="tVal">05:00</b><span id="tLbl">เวลาทำกิจกรรม</span></div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- 1) ก่อนเริ่ม: สรุปความรู้ วิธีเล่น และกรอกชื่อ -->
+  <section class="start" id="start">
+    <div class="intro">
+      <div class="demo">
+        <div class="stage" id="demo"></div>
+        <p class="demo-c"><b>4 ภารกิจ</b> <span id="demoName"></span></p>
+      </div>
+
+      <section class="sum" aria-labelledby="sumH">
+        <h2 id="sumH">สรุปความรู้ก่อนเล่น</h2>
+        <div class="flow" aria-label="ข้อมูลเข้า ผ่านเงื่อนไข แล้วได้ข้อมูลออก">
+          <div class="fl f-in"><b>ข้อมูลเข้า</b><small>Input</small><p>ข้อมูลที่ป้อนเข้าสู่ระบบเพื่อใช้ในการประมวลผล</p></div>
+          <span class="fa" aria-hidden="true">→</span>
+          <div class="fl f-cond"><b>เงื่อนไข</b><small>Condition</small><p>ข้อกำหนดที่ระบบใช้ตัดสินใจในการประมวลผล</p></div>
+          <span class="fa" aria-hidden="true">→</span>
+          <div class="fl f-out"><b>ข้อมูลออก</b><small>Output</small><p>ผลลัพธ์ที่ได้จากการประมวลผล</p></div>
+        </div>
+        <div class="kinds">
+          <p class="kinds-t">เงื่อนไขของปัญหามี 3 ลักษณะ</p>
+          <ol>
+            <li><b>ช่วงค่าข้อมูลเข้า</b> ค่าที่รับได้ต้องอยู่ในขอบเขต เช่น คะแนนสอบ 0–100</li>
+            <li><b>คุณสมบัติผลลัพธ์</b> ผลลัพธ์ต้องมีรูปแบบตามที่ต้องการ เช่น ได้ค่าสูงสุด ต่ำสุด และเฉลี่ย</li>
+            <li><b>กฎการตัดสินใจ</b> กฎที่ใช้เลือกทำงาน เช่น ถ้าคะแนน ≥ 50 แสดง “ผ่าน”</li>
+          </ol>
+        </div>
+        <div class="ex">
+          <p class="ex-t"><b>ตัวอย่าง</b> ตู้น้ำหยอดเหรียญ</p>
+          <div class="ex-r">
+            <div class="ex-c c-in"><span>ข้อมูลเข้า</span><b>เหรียญ 1 บาทที่หยอด</b></div>
+            <div class="ex-c c-cond"><span>เงื่อนไข</span><b>ต้องเป็นเหรียญจริงของไทย จึงจ่ายน้ำ</b></div>
+            <div class="ex-c c-out"><span>ข้อมูลออก</span><b>จ่ายน้ำตามจำนวนเงิน</b></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <form class="who" id="who" autocomplete="off" novalidate>
+      <h2>เริ่มภารกิจ</h2>
+      <ol class="steps">
+        <li>กรอกชื่อ ห้อง เลขที่ แล้วกดเริ่ม มีเวลา <b data-min>5</b> นาที</li>
+        <li>ดูสถานการณ์ แล้ววางกล่องข้อความลงช่อง <b class="t-in">ข้อมูลเข้า</b> <b class="t-cond">เงื่อนไข</b> <b class="t-out">ข้อมูลออก</b> ให้ครบ 4 ภารกิจ (12 กล่อง)</li>
+        <li>กดส่งคำตอบ รู้คะแนนทันที และดาวน์โหลดผลเป็น PDF ได้</li>
+      </ol>
+      <p class="who-m" id="whoM" hidden></p>
+      <label class="f"><span>ชื่อ-สกุล</span><input id="fName" type="text" placeholder="พิมพ์ชื่อ-สกุล" maxlength="60"></label>
+      <div class="f2">
+        <label class="f"><span>ห้อง</span><span class="pre"><b>ม.4/</b><input id="fCls" type="text" inputmode="numeric" placeholder="1" maxlength="2" aria-label="ห้อง ม.4/"></span></label>
+        <label class="f"><span>เลขที่</span><input id="fNo" type="text" inputmode="numeric" placeholder="12" maxlength="3"></label>
+      </div>
+      <p class="who-e" id="whoE" role="alert"></p>
+      <button type="submit" class="btn btn-go" id="bStart"><span>เริ่มภารกิจ (<span data-min>5</span> นาที)</span></button>
+      <button type="button" class="btn btn-ghost" id="bResume" hidden>ทำต่อจากที่ค้างไว้</button>
+    </form>
+  </section>
+
+  <!-- ครูปิดกิจกรรม -->
+  <section class="closed" id="closed" hidden>
+    <h2>ครูปิดกิจกรรมอยู่</h2>
+    <p>รอครูเปิดกิจกรรม แล้วกดตรวจอีกครั้ง</p>
+    <button type="button" class="btn btn-ghost" id="bCheck">ตรวจอีกครั้ง</button>
+  </section>
+
+  <!-- 2) เล่นภารกิจ -->
+  <div class="work" id="work" hidden>
+    <div class="board">
+      <nav class="tabs" id="tabs" aria-label="เลือกภารกิจ"></nav>
+      <section class="mission" aria-live="polite">
+        <div class="m-h"><span class="m-no" id="mNo"></span><h2 id="mName"></h2><span class="m-sensor" id="mSensor"></span></div>
+        <div class="stage" id="stage"></div>
+        <div class="slots" id="slots"></div>
+      </section>
+    </div>
+    <aside class="tray" id="tray" aria-label="กล่องข้อความ">
+      <div class="tray-h"><h2>กล่องข้อความ</h2><span class="left" id="left"></span></div>
+      <div class="bar" aria-hidden="true"><i id="barFill"></i></div>
+      <p class="hint" id="hint">แตะกล่อง แล้วแตะช่องที่จะวาง (หรือลากไปวาง)</p>
+      <div class="cards" id="cards"></div>
+      <div class="tray-f">
+        <button type="button" class="btn btn-go" id="bSubmit">ส่งคำตอบ</button>
+        <button type="button" class="btn btn-ghost" id="bShowRes" hidden>ดูผลคะแนน</button>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<div class="sr" aria-live="polite" id="live"></div>
+<div class="fx" id="fx" aria-hidden="true"></div>
+
+<dialog class="dlg" id="dAsk" aria-labelledby="askT">
+  <div class="dlg-in">
+    <h2 id="askT"></h2>
+    <p id="askM"></p>
+    <div class="dlg-a"><button type="button" class="btn btn-ghost" id="askNo">ยกเลิก</button><button type="button" class="btn btn-go" id="askYes">ตกลง</button></div>
+  </div>
+</dialog>
+
+<dialog class="dlg dlg-r" id="dRes" aria-labelledby="resT">
+  <div class="res">
+    <div class="res-top"><b id="resT">ผลภารกิจ</b><span>กิจกรรม ข้อมูลเข้า–ข้อมูลออก</span></div>
+    <div class="res-body">
+      <div class="score"><p><b id="rScore">0</b><span>/12</span></p><small>ช่องถูกต้อง</small></div>
+      <div class="stars" id="rStars"></div>
+    </div>
+    <dl class="meta">
+      <div><dt>ชื่อ-สกุล</dt><dd id="rName"></dd></div>
+      <div><dt>ชั้น · เลขที่</dt><dd id="rCls"></dd></div>
+      <div><dt>เวลาที่ใช้</dt><dd id="rTime"></dd></div>
+      <div><dt>สถานะการส่ง</dt><dd><span class="st" id="rLate"></span></dd></div>
+    </dl>
+    <div class="lv">
+      <div class="lvl" id="rS1"><b></b><span>S1 วิเคราะห์และระบุข้อมูลเข้า เงื่อนไข ข้อมูลออก</span><em></em></div>
+      <div class="lvl" id="rA1"><b></b><span>A1 ส่งงานตรงต่อเวลา</span><em></em></div>
+    </div>
+    <p class="res-note" id="rNote"></p>
+    <p class="res-sync" id="rSync"></p>
+    <div class="res-a">
+      <button type="button" class="btn btn-go" id="bPdf">โหลดผลกิจกรรม (PDF)</button>
+      <button type="button" class="btn btn-light" id="bFix">แก้ช่องที่ผิด</button>
+      <button type="button" class="btn btn-ghost" id="bAgain">เริ่มใหม่ (คนถัดไป)</button>
+      <button type="button" class="btn btn-ghost" id="bClose">ปิด</button>
+    </div>
+  </div>
+</dialog>
+
+<script src="js/data.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/pdf.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

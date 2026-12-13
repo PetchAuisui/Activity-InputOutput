@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>รวมคะแนน กิจกรรม ข้อมูลเข้า–ข้อมูลออก</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/teacher.css">
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div class="ttl">
+      <h1><span class="nw">รวมคะแนน</span> <span class="nw">กิจกรรม ข้อมูลเข้า–ข้อมูลออก</span></h1>
+      <p class="sub">สำหรับครู · ม.4 ว30106</p>
+    </div>
+    <a class="btn btn-ghost" href="../">กลับไปหน้ากิจกรรม</a>
+  </div>
+</header>
+
+<main class="tmain">
+  <p class="msg" id="msg" hidden></p>
+
+  <form class="auth" id="auth" hidden novalidate>
+    <h2>เข้าสู่ระบบครู</h2>
+    <p class="muted">ใช้อีเมลและรหัสผ่านบัญชีครูที่สร้างไว้ใน Firebase</p>
+    <label class="f"><span>อีเมล</span><input id="inEmail" type="email" autocomplete="username" required></label>
+    <label class="f"><span>รหัสผ่าน</span><input id="inPass" type="password" autocomplete="current-password" required></label>
+    <p class="who-e" id="authE" role="alert"></p>
+    <button type="submit" class="btn btn-go" id="bLogin">เข้าสู่ระบบ</button>
+  </form>
+
+  <div id="board" hidden>
+    <div class="bar-top">
+      <span id="tUser"></span>
+      <span class="upd" id="upd"></span>
+      <button type="button" class="btn btn-ghost btn-sm" id="bOut">ออกจากระบบ</button>
+    </div>
+
+    <section class="gate" id="gate">
+      <div><h2 id="gateT"></h2><p id="gateM"></p></div>
+      <button type="button" class="btn" id="bGate"></button>
+    </section>
+
+    <section class="figs" id="figs"></section>
+    <section class="wrong" id="wrong"></section>
+
+    <section class="list">
+      <div class="tools">
+        <label class="f"><span>ห้อง</span><select id="fCls"><option value="">ทุกห้อง</option></select></label>
+        <label class="f grow"><span>ค้นหาชื่อ</span><input id="fQ" type="search" placeholder="พิมพ์ชื่อหรือเลขที่"></label>
+        <button type="button" class="btn btn-go" id="bXlsx">ดาวน์โหลด Excel</button>
+      </div>
+      <div class="tbl-w">
+        <table class="tbl">
+          <thead><tr><th>ห้อง</th><th>เลขที่</th><th>ชื่อ-สกุล</th><th>คะแนน</th><th>S1</th><th>A1</th><th>เวลาที่ใช้</th><th>สถานะ</th><th>ประวัติ</th><th></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p class="muted" id="foot"></p>
+    </section>
+  </div>
+</main>
+
+<script src="../js/data.js"></script>
+<script src="../js/pdf.js"></script>
+<script src="../js/xlsx.js"></script>
+<script type="module" src="../js/teacher.js"></script>
+</body>
+</html>

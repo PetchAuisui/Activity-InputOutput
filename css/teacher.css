@@ -1,0 +1,43 @@
+/* หน้าครู: ใช้สีและตัวอักษรเดียวกับหน้ากิจกรรม */
+.tmain{display:grid;gap:20px}
+.muted{color:var(--muted);font-size:16px}
+.msg{padding:14px 16px;border-radius:12px;background:var(--panel);font-weight:500}
+.msg[data-k=err]{background:var(--badBg);color:var(--bad)}
+.auth{max-width:440px;margin:30px auto;border:2px solid var(--sign);border-radius:18px;padding:24px;display:grid;gap:14px}
+.auth h2{font-size:26px;color:var(--sign)}
+.f select{min-height:50px;border:2px solid var(--line);border-radius:10px;padding:8px 12px;background:#fff;font:inherit}
+.bar-top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.bar-top #tUser{font-weight:600}
+.upd{margin-right:auto;color:var(--muted);font-size:16px}
+.btn-sm{min-height:42px;padding:6px 14px}
+#board{display:grid;gap:20px}
+.gate{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:16px 20px;border-radius:14px;border:2px solid var(--ok);background:var(--okBg)}
+.gate>div{flex:1 1 260px}
+.gate h2{font-size:24px;color:var(--ok)}
+.gate .btn{background:var(--bad);color:#fff}
+.gate[data-s=closed]{border-color:var(--bad);background:var(--badBg)}
+.gate[data-s=closed] h2{color:var(--bad)}
+.gate[data-s=closed] .btn{background:var(--ok)}
+.figs{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.fig{background:var(--panel);border-radius:12px;padding:14px 16px}
+.fig b{display:block;font:700 36px/1.15 var(--num);color:var(--sign)}
+.fig span{font-size:16px;color:var(--muted)}
+.wrong h2{font-size:22px;margin-bottom:8px}
+.wgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.wm{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.wm b{font-size:16px}
+.wm div{display:flex;justify-content:space-between;font-size:16px}
+.wm i{font-style:normal;font-family:var(--num);font-weight:700}
+.wm .hi{color:var(--bad)}
+.tools{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:12px}
+.tools .grow{flex:1 1 220px}
+.tbl-w{overflow:auto;border:1px solid var(--line);border-radius:12px}
+.tbl{width:100%;border-collapse:collapse;font-size:16px}
+.tbl th{background:var(--panel);text-align:left;padding:10px;white-space:nowrap}
+.tbl td{padding:8px 10px;border-top:1px solid var(--line);vertical-align:middle}
+.tbl td.c{text-align:center;font-family:var(--num);font-weight:700}
+.tbl tr.new td{background:#eefbf1}
+.tbl .pass{color:var(--ok)} .tbl .fail{color:var(--bad)}
+.tbl .doing{color:var(--muted)}
+.tbl .hist{color:var(--muted);font-size:15px}
+@media (max-width:800px){.figs,.wgrid{grid-template-columns:1fr 1fr}}
