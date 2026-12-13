@@ -20,8 +20,9 @@ $('tVal').textContent = A.mmss(A.minutes * 60);
 
 /* ---------- ฉาก ---------- */
 const stage = SCENE.mount($('stage'));
-/* หน้าปกก่อนเริ่ม: คัทซีนเมืองจำลอง (js/cover.js) ไม่แสดงข้อมูลหรือคำตอบของภารกิจ */
-const cv = COVER.mount($('demo'), A.missions, i => { $('demoName').textContent = i < 0 ? '· พร้อมแล้วกดเริ่มภารกิจ' : `· ${A.missions[i].name}`; });
+/* หน้าปกก่อนเริ่ม: เมืองชีวิตประจำวัน แพนต่อเนื่อง (js/cover.js) ไม่บอกว่ามีภารกิจอะไร */
+const cv = COVER.mount($('demo'));
+$('demoName').textContent = '· ชีวิตประจำวันในเมือง';
 function demoNext() { if (!$('start').hidden) cv.start(); }
 const demo = { stop: cv.stop };
 

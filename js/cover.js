@@ -1,168 +1,135 @@
-/* หน้าปกก่อนเริ่ม: คัทซีน "เมืองจำลอง" กล้องแพนผ่าน 4 จุดของภารกิจ แล้วถอยออกเห็นทั้งเมือง
-   แสดงแค่สถานที่ (บ้าน ธนาคาร ร้านอาหาร โรงเรียน) ไม่มีข้อมูลหรือคำตอบของภารกิจ
-   สไตล์ทั้งหมดอยู่ใน <style> ของ SVG เอง จะได้ไม่พังถ้าเบราว์เซอร์จำ CSS เก่าไว้
-   window.COVER.mount(el, missions, onSpot) -> { start(), stop() } */
+/* หน้าปกก่อนเริ่ม: เมืองชีวิตประจำวัน กล้องแพนช้า ๆ ต่อเนื่อง ไม่ตัดฉาก
+   ไม่มีสถานที่ ชื่อ หรือของที่โยงกับภารกิจ (จะได้ไม่สปอยว่ามีด่านอะไร)
+   ฉากเป็นแถบกว้าง 1600 วาดซ้ำ 2 ชุดแล้วเลื่อนวน จึงต่อกันไม่มีรอย
+   มีชั้นระยะ (เมฆ ตึกไกล ถนน รถ) เลื่อนเร็วไม่เท่ากันให้มีมิติ
+   สไตล์อยู่ใน <style> ของ SVG เอง   window.COVER.mount(el) -> { start(), stop() } */
 window.COVER = (() => {
-  const NS = 'http://www.w3.org/2000/svg';
-  const W = 1800, GY = 236;               // ความกว้างโลก, ระดับพื้น
-  const SPOTS = [250, 700, 1150, 1600];   // ตำแหน่งบ้าน ธนาคาร ร้านอาหาร โรงเรียน
+  const T = 1600, GY = 222;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const css = `
   .cvw text{font-family:'IBM Plex Sans Thai Looped','Noto Sans Thai',system-ui,sans-serif}
-  .sky{fill:#e8f0fb}
-  .far{fill:#d5e1f3} .far2{fill:#c7d6ee}
-  .cloud{fill:#fff;opacity:.9}
-  .walk{fill:#dfe6f1} .road{fill:#3d4863} .lane{stroke:#f4f6fb;stroke-width:3;stroke-dasharray:22 18}
-  .grass{fill:#cfe6cf}
-  .wall{fill:#fff;stroke:#c9d3e3;stroke-width:2}
-  .win{fill:#bcd5f5} .win.lit{fill:#ffe9a6}
-  .door{fill:#8a6a4f}
-  .roofH{fill:#d9573a} .roofB{fill:#0b4aa8} .roofS{fill:#146b78}
-  .awn1{fill:#c8580f} .awn2{fill:#fff}
-  .sign{fill:#0b4aa8} .signT{fill:#fff;font-size:15px;font-weight:700;text-anchor:middle}
-  .col{fill:#e8eef8;stroke:#c9d3e3;stroke-width:1.5}
-  .skin{fill:#f2c9a0} .hair{fill:#2b2b33} .shirt1{fill:#146b78} .shirt2{fill:#6a3fa8} .shirt3{fill:#c8580f} .pants{fill:#26324a}
-  .phone{fill:#1b2232} .scr{fill:#7fd3ff}
-  .scan{fill:none;stroke:#ffc61a;stroke-width:2.5;stroke-dasharray:6 4}
-  .tree{fill:#7cbf7c} .trunk{fill:#8a6a4f}
-  .wifi{fill:none;stroke:#0b4aa8;stroke-width:5;stroke-linecap:round}
-  .flag{fill:#c62828}
-  .car1{fill:#ffc61a} .car2{fill:#6a3fa8} .wheel{fill:#1b2232} .glass{fill:#bcd5f5}
-  .box{fill:#ffc61a} .scoot{fill:#13803a}
-  .coin{fill:#ffc61a;stroke:#d9a400;stroke-width:2} .coinT{fill:#8a6400;font-size:14px;font-weight:700;text-anchor:middle}
-  .steam{fill:none;stroke:#c9d3e3;stroke-width:3;stroke-linecap:round}
-  .chip{fill:#0b1a33;opacity:.88} .chipN{fill:#ffc61a;font-size:15px;font-weight:700} .chipT{fill:#fff;font-size:17px;font-weight:600}
-  .ttl{fill:#0b4aa8;font-size:30px;font-weight:700;text-anchor:middle} .sub{fill:#56627c;font-size:17px;text-anchor:middle}
-  .ttlBg{fill:#fff;opacity:.92}
-  .pin{fill:#0b4aa8} .pinT{fill:#fff;font-size:15px;font-weight:700;text-anchor:middle}
+  .sky{fill:#e8f0fb} .sun{fill:#ffe39a}
+  .cloud{fill:#fff;opacity:.95}
+  .far1{fill:#d5e1f3} .far2{fill:#c8d7ee} .farW{fill:#e4ecf8}
+  .grass{fill:#cfe6cf} .walk{fill:#dfe6f1} .curb{fill:#c9d3e3} .road{fill:#3d4863} .lane{stroke:#f4f6fb;stroke-width:3;stroke-dasharray:22 18}
+  .wall{fill:#fff;stroke:#c9d3e3;stroke-width:2} .wall2{fill:#f3f6fb;stroke:#c9d3e3;stroke-width:2} .wall3{fill:#fdeee3;stroke:#e9cdb6;stroke-width:2}
+  .win{fill:#bcd5f5} .winL{fill:#ffe9a6} .door{fill:#8a6a4f} .door2{fill:#146b78}
+  .roofR{fill:#d9573a} .roofT{fill:#146b78} .roofP{fill:#6a3fa8} .roofO{fill:#c8580f}
+  .awnA{fill:#6a3fa8} .awnB{fill:#fff}
+  .tree{fill:#7cbf7c} .tree2{fill:#62aa6b} .trunk{fill:#8a6a4f}
+  .pot{fill:#c8580f} .fl1{fill:#ff8fa3} .fl2{fill:#ffc61a} .fl3{fill:#b48be0}
+  .bench{fill:#8a6a4f} .pole{fill:#56627c} .stopS{fill:#0b4aa8} .stopT{fill:#fff;font-size:12px;font-weight:700;text-anchor:middle}
+  .lamp{fill:#ffe39a}
+  .clock{fill:#fff;stroke:#56627c;stroke-width:3} .hand{stroke:#1b2232;stroke-width:3;stroke-linecap:round}
+  .skin{fill:#f2c9a0} .hair{fill:#2b2b33} .s1{fill:#146b78} .s2{fill:#6a3fa8} .s3{fill:#c8580f} .s4{fill:#0b4aa8} .pants{fill:#26324a}
+  .bike{fill:none;stroke:#1b2232;stroke-width:3}
+  .car1{fill:#ffc61a} .car2{fill:#e86f6f} .bus{fill:#0b4aa8} .glass{fill:#bcd5f5} .wheel{fill:#1b2232}
+  .bird{fill:none;stroke:#56627c;stroke-width:2;stroke-linecap:round}
+  .dog{fill:#c79a6b}
   ${reduce ? '' : `
-  .cloud{animation:cvCloud 40s linear infinite}
-  .car1{animation:cvCar 9s linear infinite} .carB{animation:cvCarB 12s linear infinite}
-  .rider{animation:cvRide 7s ease-in-out infinite}
-  .wv{animation:cvWave 1.8s ease-out infinite;opacity:0} .wv2{animation-delay:.3s} .wv3{animation-delay:.6s}
-  .scan{animation:cvDash 1s linear infinite}
-  .coinF{animation:cvBob 2.2s ease-in-out infinite}
-  .steam{animation:cvSteam 2s ease-in-out infinite} .st2{animation-delay:.5s} .st3{animation-delay:1s}
-  .lane{animation:cvLane 1.2s linear infinite}
-  .pinB{animation:cvBob 1.6s ease-in-out infinite}`}
-  @keyframes cvCloud{from{transform:translateX(-200px)}to{transform:translateX(${W}px)}}
-  @keyframes cvCar{from{transform:translateX(-120px)}to{transform:translateX(${W + 120}px)}}
-  @keyframes cvCarB{from{transform:translateX(${W + 120}px)}to{transform:translateX(-120px)}}
-  @keyframes cvRide{0%{transform:translateX(0)}45%,55%{transform:translateX(-360px)}100%{transform:translateX(0)}}
-  @keyframes cvWave{0%{opacity:0}30%{opacity:1}100%{opacity:0}}
-  @keyframes cvDash{to{stroke-dashoffset:-20}}
-  @keyframes cvBob{50%{transform:translateY(-8px)}}
-  @keyframes cvSteam{0%,100%{transform:translateY(0);opacity:.3}50%{transform:translateY(-6px);opacity:1}}
-  @keyframes cvLane{to{stroke-dashoffset:-40}}`;
+  .L-cloud{animation:cvPan 90s linear infinite}
+  .L-far{animation:cvPan 60s linear infinite}
+  .L-near{animation:cvPan 34s linear infinite}
+  .L-carR{animation:cvCarR 16s linear infinite}
+  .L-carL{animation:cvCarL 11s linear infinite}
+  .walker{animation:cvWalk 18s linear infinite}
+  .leg1{animation:cvLeg .5s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:top center}
+  .leg2{animation:cvLeg .5s ease-in-out infinite alternate-reverse;transform-box:fill-box;transform-origin:top center}
+  .wheelS{animation:cvSpin .6s linear infinite;transform-box:fill-box;transform-origin:center}
+  .rider{animation:cvRide 14s linear infinite}
+  .birds{animation:cvBirds 26s linear infinite} .wing{animation:cvFlap .35s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+  .tail{animation:cvTail .3s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:left center}
+  .hm{animation:cvSpin 12s linear infinite;transform-box:view-box}
+  .winL{animation:cvBlink 5s ease-in-out infinite}`}
+  @keyframes cvPan{to{transform:translateX(-${T}px)}}
+  @keyframes cvCarR{from{transform:translateX(-200px)}to{transform:translateX(1000px)}}
+  @keyframes cvCarL{from{transform:translateX(1000px)}to{transform:translateX(-200px)}}
+  @keyframes cvWalk{from{transform:translateX(0)}to{transform:translateX(220px)}}
+  @keyframes cvRide{from{transform:translateX(-120px)}to{transform:translateX(920px)}}
+  @keyframes cvLeg{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
+  @keyframes cvSpin{to{transform:rotate(360deg)}}
+  @keyframes cvBirds{from{transform:translate(-120px,10px)}50%{transform:translate(420px,-8px)}to{transform:translate(960px,6px)}}
+  @keyframes cvFlap{to{transform:scaleY(-.6)}}
+  @keyframes cvTail{to{transform:rotate(25deg)}}
+  @keyframes cvBlink{50%{fill:#fff3c9}}`;
 
-  const person = (x, shirt, extra = '') => `<g transform="translate(${x} ${GY})">
-    <rect class="pants" x="-9" y="-30" width="8" height="30" rx="3"/><rect class="pants" x="1" y="-30" width="8" height="30" rx="3"/>
-    <rect class="${shirt}" x="-12" y="-62" width="24" height="36" rx="9"/>
-    <circle class="skin" cy="-74" r="11"/><path class="hair" d="M-11-77a11 10 0 0 1 22 0z"/>${extra}</g>`;
-  const tree = x => `<g transform="translate(${x} ${GY})"><rect class="trunk" x="-4" y="-34" width="8" height="34"/><circle class="tree" cy="-48" r="22"/><circle class="tree" cx="-14" cy="-38" r="14"/><circle class="tree" cx="14" cy="-38" r="14"/></g>`;
-  const pin = (x, y, n) => `<g transform="translate(${x} ${y})"><g class="pinB"><path class="pin" d="M0 0c-14-16-18-22-18-30a18 18 0 0 1 36 0c0 8-4 14-18 30z"/><text class="pinT" y="-24">${n}</text></g></g>`;
+  const person = (x, sh, o = {}) => `<g transform="translate(${x} ${GY + 6})">
+    <rect class="pants leg1" x="-8" y="-30" width="7" height="30" rx="3"/><rect class="pants leg2" x="1" y="-30" width="7" height="30" rx="3"/>
+    <rect class="${sh}" x="-11" y="-60" width="22" height="34" rx="9"/>
+    <circle class="skin" cy="-71" r="10"/><path class="hair" d="M-10-74a10 9 0 0 1 20 0z"/>${o.bag ? '<rect class="s3" x="9" y="-50" width="9" height="13" rx="3"/>' : ''}</g>`;
+  const tree = (x, s = 1, c = 'tree') => `<g transform="translate(${x} ${GY}) scale(${s})"><rect class="trunk" x="-4" y="-36" width="8" height="36"/><circle class="${c}" cy="-52" r="22"/><circle class="${c}" cx="-15" cy="-40" r="15"/><circle class="${c}" cx="15" cy="-40" r="15"/></g>`;
+  const wins = (x0, y0, cols, rows, w, h, gx, gy) => Array.from({ length: cols * rows }, (_, k) => {
+    const c = k % cols, r = (k / cols) | 0; return `<rect class="${(c + r * 3) % 5 === 1 ? 'win winL' : 'win'}" x="${x0 + c * gx}" y="${y0 + r * gy}" width="${w}" height="${h}" rx="3"/>`;
+  }).join('');
 
-  /* 1 บ้าน + คนสแกนใบหน้า */
-  const house = x => `<g>
-    <path class="roofH" d="M${x - 100} ${GY - 110}l100-58 100 58z"/>
-    <rect class="wall" x="${x - 88}" y="${GY - 110}" width="176" height="110"/>
-    <rect class="win lit" x="${x - 70}" y="${GY - 90}" width="44" height="34" rx="4"/><rect class="win" x="${x + 26}" y="${GY - 90}" width="44" height="34" rx="4"/>
-    <rect class="door" x="${x - 16}" y="${GY - 58}" width="32" height="58" rx="3"/>
-    ${person(x + 130, 'shirt1', `<rect class="phone" x="10" y="-68" width="13" height="22" rx="3"/><rect class="scr" x="12" y="-65" width="9" height="15" rx="1"/><rect class="scan" x="-17" y="-90" width="34" height="34" rx="6"/>`)}
-    ${pin(x, GY - 182, 1)}</g>`;
-  /* 2 ธนาคาร */
-  const bank = x => `<g>
-    <path class="roofB" d="M${x - 112} ${GY - 120}l112-46 112 46z"/>
-    <rect class="wall" x="${x - 104}" y="${GY - 120}" width="208" height="120"/>
-    ${[-78, -39, 0, 39, 78].map(d => `<rect class="col" x="${x + d - 9}" y="${GY - 112}" width="18" height="104"/>`).join('')}
-    <rect class="sign" x="${x - 52}" y="${GY - 146}" width="104" height="24" rx="6"/><text class="signT" x="${x}" y="${GY - 128}">ธนาคาร</text>
-    <rect class="wall" x="${x + 112}" y="${GY - 70}" width="40" height="70" rx="4"/><rect class="scr" x="${x + 118}" y="${GY - 62}" width="28" height="20" rx="2"/>
-    ${person(x + 175, 'shirt2')}
-    <g class="coinF"><circle class="coin" cx="${x + 132}" cy="${GY - 96}" r="13"/><text class="coinT" x="${x + 132}" y="${GY - 91}">฿</text></g>
-    ${pin(x, GY - 180, 2)}</g>`;
-  /* 3 ร้านอาหาร + ไรเดอร์ */
-  const food = x => `<g>
-    <rect class="wall" x="${x - 95}" y="${GY - 112}" width="190" height="112"/>
-    ${Array.from({ length: 8 }, (_, i) => `<path class="${i % 2 ? 'awn2' : 'awn1'}" d="M${x - 104 + i * 26} ${GY - 112}h26v22a13 9 0 0 1-26 0z"/>`).join('')}
-    <rect class="sign" x="${x - 60}" y="${GY - 144}" width="120" height="26" rx="6"/><text class="signT" x="${x}" y="${GY - 125}">ร้านอาหาร</text>
-    <rect class="win lit" x="${x - 76}" y="${GY - 76}" width="70" height="44" rx="4"/><rect class="door" x="${x + 20}" y="${GY - 62}" width="34" height="62" rx="3"/>
-    <path class="steam" d="M${x - 52} ${GY - 82}q-5-8 0-14"/><path class="steam st2" d="M${x - 42} ${GY - 82}q-5-8 0-14"/><path class="steam st3" d="M${x - 32} ${GY - 82}q-5-8 0-14"/>
-    <g class="rider"><g transform="translate(${x + 150} ${GY + 16})">
-      <rect class="scoot" x="-26" y="-22" width="52" height="16" rx="8"/><circle class="wheel" cx="-18" cy="-4" r="8"/><circle class="wheel" cx="18" cy="-4" r="8"/>
-      <rect class="box" x="-28" y="-48" width="24" height="24" rx="4"/><rect class="shirt3" x="0" y="-44" width="16" height="24" rx="6"/><circle class="skin" cx="8" cy="-52" r="9"/><path class="flag" d="M-1-56a9 9 0 0 1 18 0z"/>
-    </g></g>
-    ${pin(x, GY - 176, 3)}</g>`;
-  /* 4 โรงเรียน + Wi-Fi */
-  const school = x => `<g>
-    <path class="roofS" d="M${x - 120} ${GY - 116}h240l-20-26h-200z"/>
-    <rect class="wall" x="${x - 112}" y="${GY - 116}" width="224" height="116"/>
-    ${[-86, -46, 22, 62].map(d => `<rect class="win" x="${x + d}" y="${GY - 100}" width="28" height="26" rx="3"/><rect class="win" x="${x + d}" y="${GY - 60}" width="28" height="26" rx="3"/>`).join('')}
-    <rect class="door" x="${x - 12}" y="${GY - 52}" width="24" height="52" rx="3"/>
-    <rect class="pants" x="${x - 1}" y="${GY - 196}" width="3" height="56"/><path class="flag" d="M${x + 2} ${GY - 196}h30l-6 9 6 9h-30z"/>
-    <rect class="pants" x="${x + 150}" y="${GY - 120}" width="6" height="120"/><circle class="sign" cx="${x + 153}" cy="${GY - 124}" r="7"/>
-    <path class="wifi wv" d="M${x + 139} ${GY - 136}a20 20 0 0 1 28 0"/><path class="wifi wv wv2" d="M${x + 129} ${GY - 146}a34 34 0 0 1 48 0"/><path class="wifi wv wv3" d="M${x + 119} ${GY - 156}a48 48 0 0 1 68 0"/>
-    ${person(x + 190, 'shirt2', `<rect class="phone" x="9" y="-64" width="12" height="20" rx="3"/>`)}
-    ${pin(x - 60, GY - 168, 4)}</g>`;
+  /* ฉากใกล้ 1 ชุด กว้าง 1600 (ไม่มีสถานที่ของภารกิจ) */
+  const near = ox => `<g transform="translate(${ox} 0)">
+    <!-- บ้านหลังคาแดง -->
+    <path class="roofR" d="M40 ${GY - 96}l90-52 90 52z"/><rect class="wall" x="52" y="${GY - 96}" width="156" height="96"/>
+    <rect class="win" x="70" y="${GY - 78}" width="40" height="30" rx="4"/><rect class="door" x="140" y="${GY - 54}" width="30" height="54" rx="3"/>
+    ${tree(240, .9)}
+    <!-- อพาร์ตเมนต์ -->
+    <rect class="wall2" x="280" y="${GY - 170}" width="150" height="170"/>${wins(296, GY - 156, 4, 5, 22, 18, 34, 28)}<rect class="door2" x="340" y="${GY - 30}" width="30" height="30"/>
+    <!-- สวนสาธารณะ -->
+    ${tree(470, 1.1, 'tree2')}${tree(540, .8)}
+    <rect class="bench" x="560" y="${GY - 20}" width="56" height="6" rx="2"/><rect class="bench" x="564" y="${GY - 14}" width="4" height="14"/><rect class="bench" x="608" y="${GY - 14}" width="4" height="14"/>
+    <g transform="translate(650 ${GY})"><circle class="dog" cx="0" cy="-12" r="8"/><rect class="dog" x="0" y="-18" width="22" height="12" rx="6"/><path class="dog tail" d="M22-14l10-6 2 3-10 6z"/><rect class="dog" x="2" y="-8" width="4" height="8"/><rect class="dog" x="16" y="-8" width="4" height="8"/></g>
+    ${tree(700, 1, 'tree2')}
+    <!-- ป้ายรถเมล์ -->
+    <rect class="pole" x="760" y="${GY - 80}" width="4" height="80"/><rect class="stopS" x="742" y="${GY - 100}" width="40" height="24" rx="6"/><text class="stopT" x="762" y="${GY - 84}">BUS</text>
+    <rect class="bench" x="772" y="${GY - 18}" width="40" height="5" rx="2"/>
+    <!-- ร้านดอกไม้ -->
+    <rect class="wall3" x="840" y="${GY - 110}" width="170" height="110"/>
+    ${Array.from({ length: 7 }, (_, i) => `<path class="${i % 2 ? 'awnB' : 'awnA'}" d="M${832 + i * 26.6} ${GY - 110}h26.6v20a13.3 8 0 0 1-26.6 0z"/>`).join('')}
+    <rect class="win" x="856" y="${GY - 76}" width="70" height="44" rx="4"/><rect class="door" x="946" y="${GY - 60}" width="34" height="60" rx="3"/>
+    ${[856, 880, 904].map((x, i) => `<rect class="pot" x="${x}" y="${GY - 16}" width="18" height="16" rx="3"/><circle class="fl${i + 1}" cx="${x + 9}" cy="${GY - 22}" r="8"/>`).join('')}
+    <!-- ทาวน์เฮาส์ -->
+    ${[0, 1, 2].map(i => `<path class="${['roofT', 'roofP', 'roofO'][i]}" d="M${1040 + i * 70} ${GY - 120}h70l-8-18h-54z"/><rect class="wall" x="${1040 + i * 70}" y="${GY - 120}" width="70" height="120"/><rect class="win" x="${1052 + i * 70}" y="${GY - 104}" width="46" height="26" rx="3"/><rect class="door" x="${1060 + i * 70}" y="${GY - 50}" width="28" height="50" rx="3"/>`).join('')}
+    ${tree(1280, .85)}
+    <!-- หอนาฬิกา -->
+    <rect class="wall2" x="1320" y="${GY - 190}" width="70" height="190"/><path class="roofT" d="M1312 ${GY - 190}l43-36 43 36z"/>
+    <circle class="clock" cx="1355" cy="${GY - 160}" r="20"/><path class="hand" d="M1355 ${GY - 160}v-12"/><path class="hand hm" style="transform-origin:1355px ${GY - 160}px" d="M1355 ${GY - 160}h10"/>
+    <rect class="door2" x="1340" y="${GY - 40}" width="30" height="40" rx="3"/>
+    <!-- บ้านหลังคาส้ม -->
+    <path class="roofO" d="M1430 ${GY - 90}l70-44 70 44z"/><rect class="wall" x="1440" y="${GY - 90}" width="120" height="90"/><rect class="win" x="1456" y="${GY - 72}" width="34" height="28" rx="4"/><rect class="door" x="1508" y="${GY - 50}" width="28" height="50" rx="3"/>
+    <!-- เสาไฟ -->
+    ${[200, 620, 1020, 1410].map(x => `<rect class="pole" x="${x}" y="${GY - 96}" width="4" height="96"/><rect class="pole" x="${x - 12}" y="${GY - 98}" width="20" height="5" rx="2"/><circle class="lamp" cx="${x - 8}" cy="${GY - 90}" r="4"/>`).join('')}
+    <!-- คนเดิน -->
+    <g class="walker">${person(120, 's4')}</g>
+    <g class="walker" style="animation-delay:-7s">${person(560, 's1', { bag: 1 })}</g>
+    <g class="walker" style="animation-delay:-12s">${person(1150, 's2')}</g>
+    ${person(790, 's3')}
+  </g>`;
 
-  function mount(el, missions, onSpot) {
-    const far = Array.from({ length: 22 }, (_, i) => {
-      const w = 60 + (i * 37) % 70, h = 50 + (i * 53) % 90, x = i * 84 - 20;
-      return `<rect class="${i % 2 ? 'far' : 'far2'}" x="${x}" y="${GY - h}" width="${w}" height="${h}" rx="4"/>`;
-    }).join('');
-    el.innerHTML = `<svg class="scn cvw" viewBox="0 0 800 300" role="img" aria-label="เมืองจำลอง 4 จุดของภารกิจ">
+  const far = ox => `<g transform="translate(${ox} 0)">${Array.from({ length: 20 }, (_, i) => {
+    const w = 60 + (i * 37) % 60, h = 60 + (i * 53) % 90, x = i * 80;
+    return `<rect class="${i % 2 ? 'far1' : 'far2'}" x="${x}" y="${GY - h}" width="${w}" height="${h}" rx="4"/>${i % 3 ? '' : `<rect class="farW" x="${x + 10}" y="${GY - h + 12}" width="${w - 20}" height="6" rx="2"/>`}`;
+  }).join('')}</g>`;
+  const clouds = ox => `<g transform="translate(${ox} 0)">${[[120, 50], [460, 34], [820, 62], [1180, 40], [1460, 56]].map(([x, y]) => `<g class="cloud"><ellipse cx="${x}" cy="${y}" rx="48" ry="15"/><ellipse cx="${x + 26}" cy="${y - 9}" rx="28" ry="15"/></g>`).join('')}</g>`;
+  const car = (cls, w) => `<rect class="${cls}" x="0" y="-18" width="${w}" height="20" rx="8"/><rect class="glass" x="${w * .2}" y="-30" width="${w * .52}" height="14" rx="5"/><circle class="wheel" cx="${w * .22}" cy="3" r="7"/><circle class="wheel" cx="${w * .78}" cy="3" r="7"/>`;
+  const bus = () => `<rect class="bus" x="0" y="-32" width="140" height="34" rx="9"/>${[0, 1, 2, 3].map(i => `<rect class="glass" x="${12 + i * 31}" y="-26" width="24" height="13" rx="3"/>`).join('')}<circle class="wheel" cx="28" cy="3" r="7"/><circle class="wheel" cx="110" cy="3" r="7"/>`;
+
+  function mount(el) {
+    el.innerHTML = `<svg class="scn cvw" viewBox="0 0 800 300" preserveAspectRatio="xMidYMid slice" role="img" aria-label="เมืองยามเช้า มีบ้าน ร้านค้า สวน และรถบนถนน">
       <style>${css}</style>
-      <rect class="sky" width="800" height="300"/>
-      <g class="cam">
-        <rect class="sky" x="-400" y="-200" width="${W + 800}" height="700"/>
-        <g>${[0, 1, 2, 3, 4].map(i => `<g class="cloud" style="animation-delay:-${i * 8}s"><ellipse cx="${80 + i * 30}" cy="${40 + (i % 3) * 22}" rx="46" ry="16"/><ellipse cx="${108 + i * 30}" cy="${32 + (i % 3) * 22}" rx="28" ry="16"/></g>`).join('')}</g>
-        ${far}
-        <rect class="grass" x="-400" y="${GY - 2}" width="${W + 800}" height="8"/>
-        <rect class="walk" x="-400" y="${GY + 6}" width="${W + 800}" height="10"/>
-        <rect class="road" x="-400" y="${GY + 16}" width="${W + 800}" height="44"/>
-        <path class="lane" d="M-400 ${GY + 38}h${W + 800}"/>
-        <rect class="walk" x="-400" y="${GY + 60}" width="${W + 800}" height="200"/>
-        ${[30, 470, 920, 1380, 1790].map(tree).join('')}
-        ${house(SPOTS[0])}${bank(SPOTS[1])}${food(SPOTS[2])}${school(SPOTS[3])}
-        <g class="car1"><g transform="translate(0 ${GY + 30})"><rect x="0" y="-18" width="70" height="20" rx="8"/><rect class="glass" x="14" y="-30" width="38" height="14" rx="5"/><circle class="wheel" cx="16" cy="3" r="7"/><circle class="wheel" cx="54" cy="3" r="7"/></g></g>
-        <g class="carB"><g class="car2" transform="translate(0 ${GY + 50})"><rect x="0" y="-18" width="78" height="20" rx="8"/><rect class="glass" x="20" y="-30" width="38" height="14" rx="5"/><circle class="wheel" cx="18" cy="3" r="7"/><circle class="wheel" cx="60" cy="3" r="7"/></g></g>
-      </g>
-      <g class="chipG" opacity="0"><rect class="chip" x="16" y="246" width="420" height="38" rx="19"/><text class="chipN" x="36" y="271"></text><text class="chipT" x="118" y="271"></text></g>
-      <g class="ttlG" opacity="0"><rect class="ttlBg" x="200" y="18" width="400" height="74" rx="18"/><text class="ttl" x="400" y="54">กิจกรรม ข้อมูลเข้า–ข้อมูลออก</text><text class="sub" x="400" y="80">4 ภารกิจในเมือง · กรอกชื่อแล้วกดเริ่มได้เลย</text></g>
+      <rect class="sky" width="800" height="300"/><circle class="sun" cx="680" cy="64" r="30"/>
+      <g class="L-cloud">${clouds(0)}${clouds(T)}</g>
+      <g class="birds"><path class="bird wing" d="M0 0q6-6 12 0q6-6 12 0"/><path class="bird wing" style="animation-delay:-.15s" d="M30 12q5-5 10 0q5-5 10 0"/></g>
+      <g class="L-far">${far(0)}${far(T)}</g>
+      <rect class="grass" x="0" y="${GY}" width="800" height="6"/><rect class="walk" x="0" y="${GY + 6}" width="800" height="14"/><rect class="curb" x="0" y="${GY + 20}" width="800" height="4"/>
+      <g class="L-near">${near(0)}${near(T)}</g>
+      <rect class="road" x="0" y="${GY + 24}" width="800" height="54"/>
+      <g class="L-near"><path class="lane" d="M0 ${GY + 51}h${T * 2}"/></g>
+      <g class="L-carR"><g transform="translate(0 ${GY + 44})">${car('car1', 72)}</g></g>
+      <g class="L-carL" style="animation-delay:-4s"><g transform="translate(0 ${GY + 66})">${bus()}</g></g>
+      <g class="L-carR" style="animation-delay:-9s"><g transform="translate(0 ${GY + 44})">${car('car2', 64)}</g></g>
+      <g class="rider" style="animation-delay:-3s"><g transform="translate(0 ${GY + 16})">
+        <circle class="bike wheelS" cx="-14" cy="0" r="9"/><circle class="bike wheelS" cx="14" cy="0" r="9"/><path class="bike" d="M-14 0l10-16h14l4 16M-4-16l-3-6M10-16l2-8"/>
+        <rect class="s1" x="-6" y="-44" width="16" height="22" rx="7"/><circle class="skin" cx="2" cy="-52" r="8"/><path class="hair" d="M-6-55a8 7 0 0 1 16 0z"/></g></g>
+      <rect class="walk" x="0" y="${GY + 78}" width="800" height="${300 - GY - 78}"/>
     </svg>`;
-    const svg = el.querySelector('svg'), cam = svg.querySelector('.cam'), chip = svg.querySelector('.chipG'), ttl = svg.querySelector('.ttlG');
-    const s1 = 1.15, sAll = 800 / (W + 40);
-    const at = cx => `translate(${400 - cx * s1}px, ${150 - 138 * s1}px) scale(${s1})`;
-    const all = `translate(${20 * sAll}px, ${282 - (GY + 60) * sAll}px) scale(${sAll})`;
-    let anims = [], timers = [];
-    const stop = () => { anims.forEach(a => a.cancel()); timers.forEach(clearTimeout); anims = []; timers = []; };
-    const T = 18000;
-    const plan = [[0, 'all'], [.07, 0], [.19, 0], [.25, 1], [.37, 1], [.43, 2], [.55, 2], [.61, 3], [.73, 3], [.82, 'all'], [1, 'all']];
-    function start() {
-      stop();
-      if (reduce) { cam.style.transform = all; ttl.setAttribute('opacity', 1); onSpot && onSpot(-1); return; }
-      anims.push(cam.animate(plan.map(([o, k]) => ({ offset: o, transform: k === 'all' ? all : at(SPOTS[k]), easing: 'cubic-bezier(.65,0,.35,1)' })), { duration: T, iterations: Infinity }));
-      const cycle = () => {
-        timers.forEach(clearTimeout); timers = [];
-        const showTtl = on => anims.push(ttl.animate([{ opacity: on ? 0 : 1, transform: on ? 'translateY(-12px)' : 'none' }, { opacity: on ? 1 : 0, transform: on ? 'none' : 'translateY(-12px)' }], { duration: 500, fill: 'forwards' }));
-        timers.push(setTimeout(() => showTtl(false), 0));
-        [[.08, 0], [.26, 1], [.44, 2], [.62, 3]].forEach(([o, i]) => {
-          timers.push(setTimeout(() => {
-            chip.querySelector('.chipN').textContent = `ภารกิจ ${i + 1}`;
-            chip.querySelector('.chipT').textContent = missions[i].name;
-            const w = 118 + chip.querySelector('.chipT').getComputedTextLength() + 24; chip.querySelector('.chip').setAttribute('width', w);
-            anims.push(chip.animate([{ opacity: 0, transform: 'translateX(-30px)' }, { opacity: 1, transform: 'none' }], { duration: 450, fill: 'forwards', easing: 'cubic-bezier(.2,.8,.2,1)' }));
-            onSpot && onSpot(i);
-          }, o * T));
-          timers.push(setTimeout(() => anims.push(chip.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' })), (o + .11) * T));
-        });
-        timers.push(setTimeout(() => { showTtl(true); onSpot && onSpot(-1); }, .83 * T));
-        timers.push(setTimeout(cycle, T));
-      };
-      ttl.setAttribute('opacity', 1); ttl.style.opacity = 0;
-      cycle();
-    }
-    return { start, stop };
+    return { start() {}, stop() {} };
   }
   return { mount };
 })();
