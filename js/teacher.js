@@ -14,8 +14,8 @@ if (!FB.enabled) {
   FB.onUser(async u => {
     if (stop) { stop(); stop = null; }
     if (!u) { $('auth').hidden = false; $('board').hidden = true; return; }
-    if (!(await FB.amTeacher(u.uid))) {
-      msg(`บัญชี ${u.email} ยังไม่ได้เป็นบัญชีครู: เพิ่มเอกสาร teachers/${u.uid} ใน Firestore ก่อน (ดู README.md)`, 'err');
+    if (!FB.amTeacher(u)) {
+      msg(`บัญชี ${u.email} ไม่ใช่บัญชีครูของกิจกรรมนี้`, 'err');
       await FB.logout(); return;
     }
     msg(''); $('auth').hidden = true; $('board').hidden = false; $('tUser').textContent = u.email;
@@ -25,8 +25,11 @@ if (!FB.enabled) {
 
 $('auth').addEventListener('submit', async e => {
   e.preventDefault(); $('authE').textContent = ''; $('bLogin').disabled = true;
-  try { await FB.login($('inEmail').value.trim(), $('inPass').value); }
-  catch (x) { $('authE').textContent = /invalid|wrong|not-found|credential/i.test(x.code || '') ? 'อีเมลหรือรหัสผ่านไม่ถูกต้อง' : /too-many/i.test(x.code || '') ? 'ลองผิดหลายครั้ง รอสักครู่แล้วลองใหม่' : 'เข้าสู่ระบบไม่ได้: ' + (x.code || x.message); }
+  const u = $('inEmail').value.trim();
+  // ชื่อผู้ใช้ (เช่น Teacher) → อีเมลของบัญชีใน Firebase Auth: teacher@activity-inputoutput.firebaseapp.com
+  const email = u.includes('@') ? u : `${u.toLowerCase()}@activity-inputoutput.firebaseapp.com`;
+  try { await FB.login(email, $('inPass').value); }
+  catch (x) { $('authE').textContent = /invalid|wrong|not-found|credential/i.test(x.code || '') ? 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง' : /too-many/i.test(x.code || '') ? 'ลองผิดหลายครั้ง รอสักครู่แล้วลองใหม่' : 'เข้าสู่ระบบไม่ได้: ' + (x.code || x.message); }
   $('bLogin').disabled = false;
 });
 $('bOut').onclick = () => FB.logout();

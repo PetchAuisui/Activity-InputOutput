@@ -3,7 +3,6 @@
      config/activity      { open: bool }                 ครูเปิด/ปิดกิจกรรม (ไม่มีเอกสาร = เปิด)
      sessions/{id}        { name, cls, no, startedAt }   สร้างตอนกดเริ่ม startedAt เป็นเวลาเซิร์ฟเวอร์
      submissions/{id}     { sessionId, name, cls, no, attempt, place, submittedAt }   1 รายการต่อการส่ง 1 ครั้ง
-     teachers/{uid}       {}                             บัญชีครูที่อ่านคะแนนได้ (เพิ่มเองใน console)
    คะแนนและ Late ฝั่งครูคิดใหม่จาก place และเวลาเซิร์ฟเวอร์ ไม่เชื่อค่าที่เบราว์เซอร์นักเรียนคำนวณ */
 import { firebaseConfig } from './firebase-config.js';
 
@@ -51,10 +50,8 @@ export async function login(email, pass) {
   return F.auth.signInWithEmailAndPassword(F.au, email, pass);
 }
 export async function logout() { const F = await load(); if (F) await F.auth.signOut(F.au); }
-export async function amTeacher(uid) {
-  const F = await load();
-  try { return (await F.fs.getDoc(F.fs.doc(F.db, 'teachers', uid))).exists(); } catch { return false; }
-}
+export const TEACHER_EMAIL = 'teacher@activity-inputoutput.firebaseapp.com';
+export function amTeacher(u) { return !!u && u.email === TEACHER_EMAIL; }
 /* ฟังข้อมูลทั้งหมดแบบสด: cb({ sessions:Map, submissions:[], open }) */
 export async function watch(cb, onErr) {
   const F = await load();
