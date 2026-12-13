@@ -270,3 +270,21 @@ main{max-width:var(--page);margin:0 auto;padding:24px var(--gut) 48px}
 }
 /* ปุ่มส่งตอนยังวางไม่ครบ: ยังกดได้ (เพื่อบอกว่าภารกิจไหนยังไม่ครบ) แต่ดูจางลง */
 #bSubmit.off{opacity:.5;filter:grayscale(.6)}
+/* หน้าปกก่อนเริ่ม (แผนภาพ ไม่เฉลยเนื้อหาภารกิจ) */
+.cover{background:#eef3fb}
+.cover .cv-ic>circle{fill:#fff;stroke:var(--line);stroke-width:3;transition:fill .35s,stroke .35s}
+.cover .cv-ic .cv-g{color:#8a96ad;transition:color .35s}
+.cover .cv-ic.on>circle{fill:var(--sign);stroke:var(--sign)}
+.cover .cv-ic.on .cv-g{color:#fff}
+.cover .cv-ar{stroke:#9aa7bf;stroke-width:4;fill:none}
+.cover .cv-ah{stroke:#9aa7bf;stroke-width:4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.cover .cv-box rect{stroke-width:3;stroke-dasharray:9 7}
+.cover .in rect{fill:var(--inBg);stroke:var(--in)} .cover .in text{fill:var(--in)}
+.cover .cond rect{fill:var(--condBg);stroke:var(--cond)} .cover .cond text{fill:var(--cond)}
+.cover .out rect{fill:var(--outBg);stroke:var(--out)} .cover .out text{fill:var(--out)}
+.cover text{text-anchor:middle;font-family:var(--text)}
+.cover .cv-th{font-size:30px;font-weight:700} .cover .cv-en{font-size:17px;opacity:.85} .cover .cv-q{font:700 32px var(--num)}
+.cover .cv-box{transform-box:fill-box;transform-origin:center}
+.cover.run .cv-box{animation:cvPop .7s ease-out var(--d) both}
+@keyframes cvPop{0%{transform:scale(1)}40%{transform:scale(1.08)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion: reduce){.cover.run .cv-box{animation:none}}
