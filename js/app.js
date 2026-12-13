@@ -19,11 +19,37 @@ document.querySelectorAll('[data-min]').forEach(n => { n.textContent = A.minutes
 $('tVal').textContent = A.mmss(A.minutes * 60);
 
 /* ---------- ฉาก ---------- */
-const demo = SCENE.mount($('demo')), stage = SCENE.mount($('stage'));
-let di = 0;
-function demoNext() {
-  if (!$('start').hidden) { const m = A.missions[di++ % A.missions.length]; $('demoName').textContent = `· ${m.name}`; demo.show(m.key, { loop: demoNext }); }
+const stage = SCENE.mount($('stage'));
+/* หน้าปกก่อนเริ่ม: แผนภาพ ข้อมูลเข้า → เงื่อนไข → ข้อมูลออก (ช่องเป็น ?) กับไอคอน 4 ภารกิจ
+   ไฮไลต์ทีละภารกิจ ไม่แสดงฉากหรือข้อมูลในภารกิจ จะได้ไม่เฉลยก่อนทำ */
+const ICON = {
+  face: '<circle r="15" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="-5" cy="-3" r="2.6" fill="currentColor"/><circle cx="5" cy="-3" r="2.6" fill="currentColor"/><path d="M-6 6q6 5 12 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M-22-12v-10h10M22-12v-10h-10M-22 12v10h10M22 12v10h-10" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>',
+  bank: '<path d="M-20-6h40L0-20z" fill="currentColor"/><path d="M-15-3v16M-5-3v16M5-3v16M15-3v16" stroke="currentColor" stroke-width="4.5"/><rect x="-22" y="15" width="44" height="5" rx="2" fill="currentColor"/>',
+  food: '<path d="M-22-2h44a22 18 0 0 1-44 0z" fill="currentColor"/><path d="M-8-8q-4-7 0-13M2-8q-4-7 0-13M12-8q-4-7 0-13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+  wifi: '<path d="M-22-4a32 32 0 0 1 44 0M-14 5a20 20 0 0 1 28 0M-6 13a8 8 0 0 1 12 0" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/><circle cy="19" r="3.5" fill="currentColor"/>'
+};
+function cover() {
+  const xs = [220, 340, 460, 580];
+  const box = (x, cls, th, en, d) => `<g transform="translate(${x} 214)"><g class="cv-box ${cls}" style="--d:${d}s">
+      <rect x="-100" y="-62" width="200" height="124" rx="18"/>
+      <text class="cv-th" y="-20">${th}</text><text class="cv-en" y="4">${en}</text><text class="cv-q" y="46">?</text></g></g>`;
+  $('demo').innerHTML = `<svg class="scn cover" viewBox="0 0 800 300" role="img" aria-label="4 ภารกิจ: ระบุข้อมูลเข้า เงื่อนไข และข้อมูลออก">
+    ${A.missions.map((m, i) => `<g class="cv-ic" data-k="${m.key}" transform="translate(${xs[i]} 66)"><circle r="40"/><g class="cv-g">${ICON[m.key] || ''}</g></g>`).join('')}
+    <path class="cv-ar" d="M222 214h16M462 214h16"/><path class="cv-ah" d="M232 206l9 8-9 8M472 206l9 8-9 8"/>
+    ${box(120, 'in', 'ข้อมูลเข้า', 'Input', 0)}${box(360, 'cond', 'เงื่อนไข', 'Condition', .5)}${box(600, 'out', 'ข้อมูลออก', 'Output', 1)}
+  </svg>`;
 }
+cover();
+let di = 0, dt = null;
+function demoNext() {
+  clearTimeout(dt); if ($('start').hidden) return;
+  const m = A.missions[di++ % A.missions.length];
+  $('demoName').textContent = `· ${m.name}`;
+  document.querySelectorAll('#demo .cv-ic').forEach(g => g.classList.toggle('on', g.dataset.k === m.key));
+  const svg = document.querySelector('#demo svg'); svg.classList.remove('run'); void svg.getBoundingClientRect(); svg.classList.add('run');
+  dt = setTimeout(demoNext, 2600);
+}
+const demo = { stop() { clearTimeout(dt); } };
 
 /* ---------- เริ่ม ---------- */
 function save() { if (S) store.set(KEY, S); }
